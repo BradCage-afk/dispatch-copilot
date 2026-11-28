@@ -130,7 +130,7 @@ public final class MessagePipeline {
         i.locConfidence = loc.confidence();
         i.uncertaintyM = loc.uncertaintyM();
         i.summary = Summaries.build(i.type, i.severity, i.people, ex.hazardValues(), ex.vulnerableValues(),
-                loc.placeId() == null ? ex.location().value() : "at " + loc.name());
+                loc.placeId() == null ? ex.location().value() : loc.name());
         i.language = lang.label();
         i.extractor = ex.extractor();
         i.originalText = text;

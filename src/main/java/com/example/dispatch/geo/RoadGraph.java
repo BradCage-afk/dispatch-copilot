@@ -105,6 +105,22 @@ public final class RoadGraph {
         return best;
     }
 
+    /** Every edge as a polyline (for the offline basemap). */
+    public List<double[][]> lines() {
+        List<double[][]> out = new ArrayList<>(edgeGeo.size());
+        for (int e = 0; e < edgeGeo.size(); e++) {
+            int a = edgeA[e], b = -1;
+            for (int k = adjStart[a]; k < adjStart[a + 1]; k++) if (adjEdge[k] == e) { b = adjTo[k]; break; }
+            double[][] g = edgeGeo.get(e);
+            double[][] pts = new double[g.length + 2][];
+            pts[0] = new double[]{lat[a], lon[a]};
+            System.arraycopy(g, 0, pts, 1, g.length);
+            pts[pts.length - 1] = new double[]{lat[b], lon[b]};
+            out.add(pts);
+        }
+        return out;
+    }
+
     private static double sq(double v) { return v * v; }
 
     /** Geometry of edge e walked from node {@code from}. */

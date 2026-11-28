@@ -39,7 +39,7 @@ public final class OsrmRoutingService implements RoutingService {
     @Override
     public Route route(GeoPoint from, GeoPoint to, long simTimeMs) {
         if (!healthy()) throw new IllegalStateException("osrm backing off");
-        String url = String.format(Locale.ROOT, "%s/route/v1/driving/%.6f,%.6f;%.6f,%.6f?overview=simplified&geometries=geojson",
+        String url = String.format(Locale.ROOT, "%s/route/v1/driving/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson",
                 baseUrl, from.lon(), from.lat(), to.lon(), to.lat());
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(timeout)

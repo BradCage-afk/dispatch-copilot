@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dispatch Copilot · Bengaluru</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 1l7 7-7 7-7-7z' fill='%23ff4d5e'/></svg>">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <span id="live" class="live off" role="status"><span class="dot"></span><span id="live-text">OFFLINE</span></span>
+  <span class="brand">Dispatch Copilot</span>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab" role="tab" aria-selected="true" data-view="live">Live</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="benchmark">Benchmark</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="models">Models</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="replay">Replay</button>
+  </nav>
+  <span class="spacer"></span>
+  <span class="clock mono" id="clock" aria-label="Simulated time">--:--:--</span>
+  <span class="traffic" id="traffic">-</span>
+  <div class="simctl">
+    <label class="label" for="speed">Speed</label>
+    <input type="range" id="speed" min="1" max="60" step="1" value="20" aria-label="Simulation speed">
+    <span class="mono" id="speed-v">20x</span>
+    <button class="btn small" id="pause" title="Pause or resume (Space)">Pause</button>
+    <button class="btn small" id="reset" title="Clear live incidents and send units home">Reset</button>
+    <button class="btn small" id="help" title="Keyboard shortcuts (?)">?</button>
+  </div>
+</header>
+
+<div id="surge" class="surge-banner hidden" role="alert" aria-live="assertive"></div>
+
+<div class="stats" aria-label="Live statistics">
+  <div class="stat"><span class="label">Open incidents</span><span class="v" id="st-open">0</span></div>
+  <div class="stat"><span class="label">Avg response</span><span class="v" id="st-resp">--:--</span></div>
+  <div class="stat"><span class="label">Units available</span><span class="v" id="st-units">-</span></div>
+  <div class="stat"><span class="label">Messages processed</span><span class="v" id="st-msgs">0</span></div>
+</div>
+
+<main class="view" id="view-live">
+  <div class="live-view">
+    <section class="panel queue" id="queue-panel" aria-label="Incident queue">
+      <header><span class="label">Queue · by priority</span><span class="spacer"></span><span class="chip" id="queue-count">0</span></header>
+      <div class="scroll" id="queue" role="listbox" aria-label="Open incidents"></div>
+    </section>
+    <div class="map-wrap">
+      <div id="map" aria-label="Map of Bengaluru"></div>
+      <div class="map-toggles">
+        <button class="btn small mobile-only" id="toggle-queue">Queue</button>
+        <button class="btn small" id="toggle-heat" aria-pressed="false">Coverage heatmap</button>
+        <button class="btn small mobile-only" id="toggle-side">Details</button>
+      </div>
+      <div class="map-legend" id="legend">
+        <span><b style="color:var(--prio-critical)">◆</b> Critical <b style="color:var(--prio-high)">▲</b> High <b style="color:var(--prio-medium)">●</b> Medium <b style="color:var(--prio-low)">■</b> Low</span>
+        <span id="heat-legend" class="hidden"><span class="heat-bar"></span> expected demand · <span id="cov-pct">-</span> covered within 8 min</span>
+      </div>
+      <div class="preview hidden" id="preview" aria-live="polite"></div>
+    </div>
+    <section class="panel side" id="side" aria-label="Incident detail and units">
+      <div class="scroll" id="detail"><div class="empty">Select an incident to see why it ranks where it does.</div></div>
+      <div class="units panel">
+        <header><span class="label">Units</span><span class="spacer"></span><span class="chip" id="units-count">-</span></header>
+        <div class="scroll" id="units"></div>
+      </div>
+    </section>
+  </div>
+</main>
+<main class="view hidden" id="view-benchmark"></main>
+<main class="view hidden" id="view-models"></main>
+<main class="view hidden" id="view-replay"></main>
+
+<section class="input-panel" id="input-panel" aria-label="New report">
+  <button class="mic" id="mic" title="Speak a report (m)" aria-pressed="false" aria-label="Microphone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2z"/></svg></button>
+  <canvas class="wave" id="wave" width="160" height="44" aria-hidden="true"></canvas>
+  <div class="msgbox">
+    <textarea id="msg" placeholder="Type or paste a caller's report in English, Hindi, Kannada or a mix…  ( / to focus, Enter to send )" aria-label="Caller report" maxlength="1000"></textarea>
+    <span class="interim" id="interim" aria-live="polite"></span>
+  </div>
+  <select id="lang" aria-label="Speech language">
+    <option value="en-IN">English (en-IN)</option>
+    <option value="hi-IN">Hindi (hi-IN)</option>
+    <option value="kn-IN">Kannada (kn-IN)</option>
+  </select>
+  <div style="display:flex;gap:var(--sp-2)">
+    <button class="btn primary" id="send">Send</button>
+    <select id="scenario" aria-label="Demo scenario"></select>
+    <button class="btn" id="run-demo">Run demo scenario</button>
+  </div>
+</section>
+<div class="chips" id="samples" aria-label="Sample reports"></div>
+
+<footer>
+  <span>Prototype on simulated data. Supports a human dispatcher; never replaces one.</span>
+  <span class="spacer"></span>
+  <span id="health" class="mono"></span>
+  <span>Map © OpenStreetMap contributors</span>
+</footer>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="sr-only" id="announcer" aria-live="polite"></div>
+<div class="sr-only" id="announcer-urgent" aria-live="assertive"></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

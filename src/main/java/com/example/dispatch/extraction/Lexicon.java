@@ -127,6 +127,11 @@ final class Lexicon {
             "bahut log", "kai log", "bahut saare", "बहुत लोग", "कई लोग", "tumba jana", "thumba jana", "ತುಂಬಾ ಜನ",
             "ಹಲವು ಜನ", "ಹಲವರು");
 
+    /** Plural people words without a count ("people trapped", "log phase hain", "ಜನ ಸಿಕ್ಕಿ"): assume a few. */
+    static final List<String> SOME_PEOPLE = List.of("people", "persons", "residents", "passengers", "workers",
+            "labourers", "students", "children", "kids", "families", "log", "logon", "लोग", "jana", "janaru", "ಜನ",
+            "ಮಕ್ಕಳು", "makkalu", "bachche", "बच्चे");
+
     /** Words implying a single person. */
     static final List<String> ONE_PERSON = List.of("someone", "somebody", "a man", "a woman", "a person", "a boy",
             "a girl", "my father", "my mother", "my wife", "my husband", "old man", "old lady", "ek aadmi",

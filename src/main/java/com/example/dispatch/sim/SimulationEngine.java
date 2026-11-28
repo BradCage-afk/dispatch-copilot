@@ -47,6 +47,9 @@ public final class SimulationEngine {
 
     public enum Purpose { TO_SCENE, RETURN, REPOSITION }
 
+    /** An incident must score at least this much to take a unit from another (plus the configured margin). */
+    static final double PREEMPT_MIN_SCORE = 60;
+
     record Leg(Route route, long startAt, long durationMs, Long incidentId, Purpose purpose) {
         double fraction(long now) { return durationMs <= 0 ? 1 : (now - startAt) / (double) durationMs; }
         long arriveAt() { return startAt + durationMs; }
@@ -469,8 +472,11 @@ public final class SimulationEngine {
 
     private boolean commit(Incident i, List<Pick> picks) {
         if (picks.isEmpty()) return false;
-        Map<String, Route> routes = new HashMap<>();
-        for (Pick p : picks) routes.put(p.unitId(), routing.route(units.get(p.unitId()).position, i.point, now));
+        // Route all picked units concurrently: an HTTP routing backend would otherwise add its latency per unit.
+        Map<String, Route> routes = new java.util.concurrent.ConcurrentHashMap<>();
+        GeoPoint dest = i.point;
+        long t = now;
+        picks.parallelStream().forEach(p -> routes.put(p.unitId(), routing.route(units.get(p.unitId()).position, dest, t)));
         if (!store.claim(i, picks, routes, strategy.name(), now)) return false;
         if (i.status == IncidentStatus.NEW) i.status = IncidentStatus.ASSIGNED;
         if (i.assignedAt == null) i.assignedAt = now;
@@ -489,12 +495,12 @@ public final class SimulationEngine {
     }
 
     /**
-     * A critical incident with an unfilled slot may take an en-route unit from an incident whose priority is lower
+     * A high-priority incident (score >= 60) with an unfilled slot may take an en-route unit from an incident whose priority is lower
      * by at least the configured margin. The robbed incident is re-queued and flagged.
      */
     private void preemptForCritical() {
         List<Incident> critical = open.values().stream()
-                .filter(i -> i.priorityLabel == PriorityLabel.CRITICAL && !pending(i).isEmpty())
+                .filter(i -> i.priorityScore >= PREEMPT_MIN_SCORE && !pending(i).isEmpty())
                 .sorted(Comparator.comparingDouble((Incident i) -> i.priorityScore).reversed()).toList();
         for (Incident hi : critical) {
             for (UnitType t : pending(hi)) {

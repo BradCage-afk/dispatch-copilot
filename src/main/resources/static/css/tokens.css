@@ -1,0 +1,101 @@
+/* Design tokens: the only place colors, sizes and timings are defined (see DESIGN.md). */
+:root {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: #0b0f14;
+  --surface: #121821;
+  --surface-2: #18202b;
+  --surface-3: #202a37;
+  --border: #263241;
+  --border-strong: #34445a;
+  --text: #e6edf5;
+  --text-muted: #8b9bb0;
+  --text-faint: #5d6b7e;
+  --on-color: #0b0f14;
+  --accent: #4cc2ff;
+  --accent-soft: rgba(76, 194, 255, 0.16);
+  --scrim: rgba(5, 8, 12, 0.72);
+
+  /* priority */
+  --prio-critical: #ff4d5e;
+  --prio-high: #ff9f43;
+  --prio-medium: #ffd166;
+  --prio-low: #7bd389;
+  --prio-critical-soft: rgba(255, 77, 94, 0.16);
+
+  /* unit status */
+  --unit-available: #3ddc97;
+  --unit-enroute: #4cc2ff;
+  --unit-onscene: #c792ea;
+  --unit-returning: #8b9bb0;
+  --unit-unavailable: #5d6b7e;
+
+  /* confidence chips (neutral tints, never priority colors) */
+  --conf-high: #c9d6e6;
+  --conf-med: #94a3b8;
+  --conf-low: #64748b;
+
+  /* charts (benchmark and models views) */
+  --series-baseline: #8b9bb0;
+  --series-optimized: #4cc2ff;
+  --heat-0: rgba(76, 194, 255, 0);
+  --heat-1: rgba(76, 194, 255, 0.55);
+  --basemap-road: #2b3a4d;
+
+  /* typography */
+  --font-ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 24px;
+
+  /* spacing (4 px grid) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* radius */
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-pill: 999px;
+
+  /* shadow */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --glow-critical: 0 0 0 2px rgba(255, 77, 94, 0.5);
+
+  /* z-index */
+  --z-map: 0;
+  --z-panel: 10;
+  --z-overlay: 400;
+  --z-banner: 500;
+  --z-toast: 600;
+  --z-modal: 700;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 180ms;
+  --dur-med: 250ms;
+  --dur-slow: 350ms;
+  --dur-route: 600ms;
+  --dur-pulse: 1.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+    --dur-slow: 0ms;
+    --dur-route: 0ms;
+    --dur-pulse: 0s;
+  }
+}

@@ -304,6 +304,16 @@ public final class JdbcIncidentDao implements IncidentDao {
             out.put("avgResponseMs", Rows.getDouble(rs, rs.getMetaData().getColumnLabel(3)));
             out.put("avgResolutionMs", Rows.getDouble(rs, rs.getMetaData().getColumnLabel(4)));
         }
+        try (PreparedStatement ps = c.prepareStatement("SELECT AVG(first_arrival_at - created_at), COUNT(*) FROM incidents "
+                + "WHERE first_arrival_at IS NOT NULL AND extractor <> ?")) {
+            ps.setString(1, "history");
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                double v = rs.getDouble(1);
+                out.put("liveAvgResponseMs", rs.wasNull() ? null : v);
+                out.put("liveServed", rs.getLong(2));
+            }
+        }
         try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM incident_reports");
              ResultSet rs = ps.executeQuery()) {
             rs.next();

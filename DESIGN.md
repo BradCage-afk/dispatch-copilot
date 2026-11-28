@@ -28,10 +28,10 @@ accent). Chrome stays neutral and quiet so that a pulsing critical pin is the lo
 
 | Token | Value | Icon | Label |
 |---|---|---|---|
-| `--prio-critical` | `#ff4d5e` | ◆ (diamond) | CRITICAL (score ≥ 75) |
-| `--prio-high` | `#ff9f43` | ▲ (triangle) | HIGH (55 to 74) |
-| `--prio-medium` | `#ffd166` | ● (circle) | MEDIUM (35 to 54) |
-| `--prio-low` | `#7bd389` | ■ (square) | LOW (below 35) |
+| `--prio-critical` | `#ff4d5e` | ◆ (diamond) | CRITICAL (score ≥ 70) |
+| `--prio-high` | `#ff9f43` | ▲ (triangle) | HIGH (50 to 69) |
+| `--prio-medium` | `#ffd166` | ● (circle) | MEDIUM (30 to 49) |
+| `--prio-low` | `#7bd389` | ■ (square) | LOW (below 30) |
 
 **Unit status:**
 

@@ -119,6 +119,8 @@ public final class RuleBasedExtractor implements Extractor {
         if (best > 0) return Field.of(Math.min(best, 500), 0.85, text.substring(bs, be), bs, be);
         Text.Hit many = Text.first(norm, Lexicon.MANY_PEOPLE);
         if (many != null) return Field.of(8, 0.5, text.substring(many.start(), many.end()), many.start(), many.end());
+        Text.Hit some = Text.first(norm, Lexicon.SOME_PEOPLE);
+        if (some != null) return Field.of(3, 0.4, text.substring(some.start(), some.end()), some.start(), some.end());
         Text.Hit one = Text.first(norm, Lexicon.ONE_PERSON);
         if (one != null) return Field.of(1, 0.6, text.substring(one.start(), one.end()), one.start(), one.end());
         return Field.inferred(1, 0.3);

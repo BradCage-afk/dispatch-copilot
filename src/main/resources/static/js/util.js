@@ -1,0 +1,59 @@
+// Formatting and small DOM helpers shared by the views.
+export const PRIO = {
+  CRITICAL: { icon: '◆', label: 'CRITICAL' },
+  HIGH: { icon: '▲', label: 'HIGH' },
+  MEDIUM: { icon: '●', label: 'MEDIUM' },
+  LOW: { icon: '■', label: 'LOW' },
+};
+export const TYPE_ICON = { FIRE: '', MEDICAL: '', ACCIDENT: '', CRIME: '', RESCUE: '', OTHER: '' };
+export const UNIT_GLYPH = { AMBULANCE: '✚', FIRE_ENGINE: 'F', POLICE: 'P' };
+
+export function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+}
+
+export const IST = 'Asia/Kolkata';
+export function clock(ms) {
+  return new Date(ms).toLocaleTimeString('en-GB', { timeZone: IST, hour12: false });
+}
+export function hhmm(ms) {
+  return new Date(ms).toLocaleTimeString('en-GB', { timeZone: IST, hour: '2-digit', minute: '2-digit' });
+}
+export function dur(ms) {
+  if (ms == null || ms < 0 || !isFinite(ms)) return '--:--';
+  const s = Math.round(ms / 1000), m = Math.floor(s / 60);
+  return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+export function confLevel(c) { return c >= 0.75 ? 'HIGH' : c >= 0.45 ? 'MED' : 'LOW'; }
+export function confChip(c) {
+  return el('span', { class: `conf ${confLevel(c)}`, title: `confidence ${(+c).toFixed(2)}` }, confLevel(c));
+}
+export function prioBadge(i) {
+  const p = PRIO[i.priorityLabel];
+  return el('span', { class: `badge prio-${i.priorityLabel}` }, `${p.icon} ${p.label} ${(+i.priorityScore).toFixed(0)}`);
+}
+export function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let toastBox;
+export function toast(title, text = '', level = 'info') {
+  toastBox ||= document.getElementById('toasts');
+  const c = level === 'error' ? 'var(--prio-critical)' : level === 'warn' ? 'var(--prio-high)' : 'var(--accent)';
+  const t = el('div', { class: 'toast', style: `--c:${c}` }, el('b', { text: title }), text);
+  toastBox.append(t);
+  setTimeout(() => t.remove(), 5000);
+}
+export function announce(text, urgent = false) {
+  const a = document.getElementById(urgent ? 'announcer-urgent' : 'announcer');
+  a.textContent = '';
+  setTimeout(() => { a.textContent = text; }, 30);
+}
