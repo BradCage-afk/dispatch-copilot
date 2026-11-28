@@ -20,6 +20,8 @@ public interface IncidentDao {
     Optional<Incident> findBySourceKey(Connection c, String key) throws SQLException;
     List<Incident> findOpenByPriority(Connection c) throws SQLException;
     List<Incident> findCreatedBetween(Connection c, long from, long to) throws SQLException;
+    /** Live (non-history) incidents that were open at some point in [from, to]. */
+    List<Incident> findOverlapping(Connection c, long from, long to) throws SQLException;
     Page<Incident> history(Connection c, HistoryFilter f) throws SQLException;
 
     void replaceFactors(Connection c, long incidentId, List<PriorityFactor> factors) throws SQLException;

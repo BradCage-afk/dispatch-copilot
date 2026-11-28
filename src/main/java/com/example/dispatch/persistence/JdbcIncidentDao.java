@@ -199,6 +199,12 @@ public final class JdbcIncidentDao implements IncidentDao {
     }
 
     @Override
+    public List<Incident> findOverlapping(Connection c, long from, long to) throws SQLException {
+        return list(c, "SELECT " + COLS + " FROM incidents WHERE extractor <> ? AND created_at <= ? "
+                + "AND (resolved_at IS NULL OR resolved_at >= ?) ORDER BY created_at", "history", to, from);
+    }
+
+    @Override
     public Page<Incident> history(Connection c, HistoryFilter f) throws SQLException {
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         List<Object> params = new ArrayList<>();
