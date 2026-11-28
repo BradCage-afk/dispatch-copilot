@@ -71,10 +71,11 @@ public class SseHub implements EngineListener {
     @Override public void incidentCreated(Incident i) { publish("incident.created", Dtos.incident(i, sys.engine)); }
     @Override public void incidentUpdated(Incident i) { publish("incident.updated", Dtos.incident(i, sys.engine)); }
     @Override public void unitUpdated(Unit u, Route r) {
-        publish("unit.updated", Map.of("units", List.of(Dtos.unit(u, r != null ? r : sys.engine.routeOf(u.id), sys.engine.arrivalOf(u.id)))));
+        publish("unit.updated", Map.of("units", List.of(Dtos.unit(u, r != null ? r : sys.engine.routeOf(u.id),
+                sys.engine.arrivalOf(u.id), sys.engine.legStartOf(u.id)))));
     }
     @Override public void unitsMoved(Collection<Unit> moved) {
-        publish("unit.updated", Map.of("moved", true, "units", moved.stream().map(Dtos::position).toList()));
+        publish("unit.updated", Map.of("moved", true, "simNow", sys.engine.now(), "units", moved.stream().map(Dtos::position).toList()));
     }
     @Override public void assignmentCreated(Incident i, Unit u, Route r, double eta) {
         publish("assignment.created", Map.of("incidentId", i.id, "unitId", u.id, "etaS", Math.round(eta),

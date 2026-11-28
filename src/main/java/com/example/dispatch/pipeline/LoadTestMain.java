@@ -49,7 +49,7 @@ public final class LoadTestMain {
             dir = Files.createTempDirectory("dispatch-load");
             SystemConfig base = SystemConfig.defaults(DbConfig.h2File(dir.resolve("db").toString()));
             SystemConfig cfg = new SystemConfig(base.db(), base.strategy(), "offline", "", base.osrmTimeout(), "ml", null,
-                    base.llmModel(), base.llmBaseUrl(), base.llmTimeout(), true, base.engine(), 20, 18, true, 1500, true);
+                    base.llmModel(), base.llmBaseUrl(), base.llmTimeout(), true, base.engine(), 20, 18, true, 1500, true, "city");
             sys = new DispatchSystem(cfg);
             System.out.printf("In-process load test · DB %s · pool size %d · extractor %s · routing offline%n",
                     sys.db.dialect(), sys.db.poolSize(), sys.extractors.active());

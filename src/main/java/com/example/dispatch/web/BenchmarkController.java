@@ -43,7 +43,7 @@ public class BenchmarkController {
     public BenchmarkController(DispatchSystem sys, SseHub sse) { this.sys = sys; this.sse = sse; }
 
     public record RunRequest(@Min(20) @Max(2000) Integer incidents, @Min(6) @Max(240) Double hours, Long seed,
-                             @Min(1) @Max(10) Integer replications) {}
+                             @Min(1) @Max(10) Integer replications, String fleet) {}
 
     @PostMapping("/run")
     public Map<String, Object> run(@Valid @RequestBody(required = false) RunRequest req) {
@@ -52,7 +52,9 @@ public class BenchmarkController {
         BenchmarkHarness.Settings s = new BenchmarkHarness.Settings(
                 req != null && req.incidents() != null ? req.incidents() : d.incidents(),
                 req != null && req.hours() != null ? req.hours() : d.hours(),
-                req != null && req.seed() != null ? req.seed() : d.seed(), d.surgeSize(), d.tickMs());
+                req != null && req.seed() != null ? req.seed() : d.seed(), d.surgeSize(), d.tickMs(),
+                req != null && req.fleet() != null ? req.fleet() : sys.cfg.fleet());
+        com.example.dispatch.sim.Fleet.of(s.fleet(), 0);   // validates the name
         int reps = req != null && req.replications() != null ? req.replications() : 3;
         BenchmarkHarness h = BenchmarkHarness.from(sys);
         Thread.ofPlatform().daemon().name("benchmark-coordinator").start(() -> {
@@ -73,7 +75,7 @@ public class BenchmarkController {
         Map<BenchmarkHarness.Variant, List<java.util.concurrent.Future<BenchmarkHarness.RunResult>>> fs = new LinkedHashMap<>();
         for (BenchmarkHarness.Variant v : BenchmarkHarness.DEFAULT_VARIANTS) {
             for (int r = 0; r < reps; r++) {
-                BenchmarkHarness.Settings sr = new BenchmarkHarness.Settings(s.incidents(), s.hours(), s.seed() + r, s.surgeSize(), s.tickMs());
+                BenchmarkHarness.Settings sr = s.withSeed(s.seed() + r);
                 boolean live = r == 0 && (v.label().equals("baseline") || v.label().equals("optimized"));
                 fs.computeIfAbsent(v, k -> new ArrayList<>()).add(pool.submit(() ->
                         h.run(v, sr, live ? p -> sse.publish("benchmark.progress", p) : null)));

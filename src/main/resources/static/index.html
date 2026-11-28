@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/neon.css">
+  <link rel="preload" href="fonts/orbitron-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <header class="topbar">
@@ -59,6 +61,8 @@
         <span id="heat-legend" class="hidden"><span class="heat-bar"></span> expected demand · <span id="cov-pct">-</span> covered within 8 min</span>
       </div>
       <div class="preview hidden" id="preview" aria-live="polite"></div>
+      <button class="fab" id="fab-report" title="Report an emergency in a few taps (N, or right-click the map)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg>Report emergency</button>
     </div>
     <section class="panel side" id="side" aria-label="Incident detail and units">
       <div class="scroll" id="detail"><div class="empty">Select an incident to see why it ranks where it does.</div></div>

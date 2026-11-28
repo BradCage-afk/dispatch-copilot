@@ -38,13 +38,14 @@ public class AppConfig {
             @Value("${dispatch.sim.speed}") double speed,
             @Value("${dispatch.sim.start-hour}") int startHour,
             @Value("${dispatch.sim.seed}") long seed,
-            @Value("${dispatch.history.count}") int historyCount) {
+            @Value("${dispatch.history.count}") int historyCount,
+            @Value("${dispatch.fleet:city}") String fleet) {
         EngineConfig d = EngineConfig.defaults();
         EngineConfig ec = new EngineConfig(autoApprove, preemption, d.preemptMargin(), d.dedupRadiusM(), d.dedupWindowMs(),
                 prepositioning, d.repositionEveryMs(), surge, d.mutualAidUnits(), d.mutualAidDelayMs(), d.snapshotEveryMs(), seed);
         SystemConfig cfg = new SystemConfig(new DbConfig(url, user, password, pool), strategy, routing, osrmUrl,
                 Duration.ofMillis(osrmTimeout), extractor, apiKey, model, llmUrl, Duration.ofMillis(llmTimeout), onnx, ec,
-                speed, startHour, historyCount > 0, historyCount, true);
+                speed, startHour, historyCount > 0, historyCount, true, fleet);
         return new DispatchSystem(cfg);
     }
 

@@ -45,8 +45,10 @@ public final class BenchmarkHarness {
             new Variant("optimized", "hungarian-batch", false),
             new Variant("optimized+prepos", "hungarian-batch", true));
 
-    public record Settings(int incidents, double hours, long seed, int surgeSize, long tickMs) {
-        public static Settings defaults() { return new Settings(500, 120, 2026, 30, 10_000); }
+    public record Settings(int incidents, double hours, long seed, int surgeSize, long tickMs, String fleet) {
+        public static Settings defaults() { return new Settings(500, 120, 2026, 30, 10_000, Fleet.CITY); }
+
+        public Settings withSeed(long s) { return new Settings(incidents, hours, s, surgeSize, tickMs, fleet); }
     }
 
     /** Running or final metrics of one variant. */
@@ -123,7 +125,7 @@ public final class BenchmarkHarness {
         long start = startTime();
         SimulationEngine e = new SimulationEngine(store, collect, AssignmentStrategy.byName(v.strategy()),
                 new GraphRoutingService(graph, traffic), oracle, cfg, SurgeDetector.defaults(), prepos, start);
-        e.addUnits(Fleet.seed(start));
+        e.addUnits(Fleet.of(s.fleet(), start));
 
         long end = start + (long) (s.hours() * 3_600_000L);
         long drainUntil = end + 6 * 3_600_000L;

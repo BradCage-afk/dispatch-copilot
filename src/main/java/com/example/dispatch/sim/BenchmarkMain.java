@@ -26,12 +26,14 @@ public final class BenchmarkMain {
         BenchmarkHarness.Settings s = new BenchmarkHarness.Settings(
                 args.length > 0 ? Integer.parseInt(args[0]) : d.incidents(),
                 args.length > 1 ? Double.parseDouble(args[1]) : d.hours(),
-                args.length > 2 ? Long.parseLong(args[2]) : d.seed(), d.surgeSize(), d.tickMs());
+                args.length > 2 ? Long.parseLong(args[2]) : d.seed(), d.surgeSize(), d.tickMs(),
+                args.length > 4 ? args[4] : d.fleet());
         int reps = args.length > 3 ? Integer.parseInt(args[3]) : 5;
         List<Place> places = Gazetteer.loadBundled();
         BenchmarkHarness h = new BenchmarkHarness(places, RoadGraph.loadBundled());
         System.out.printf(Locale.ROOT, "Benchmark: %d incidents over %.0f simulated hours, %d replications (seeds %d..%d), "
-                + "surge of %d calls each, 12 units%n", s.incidents(), s.hours(), reps, s.seed(), s.seed() + reps - 1, s.surgeSize());
+                + "surge of %d calls each, fleet '%s' (%d units)%n", s.incidents(), s.hours(), reps, s.seed(), s.seed() + reps - 1,
+                s.surgeSize(), s.fleet(), Fleet.of(s.fleet(), 0).size());
         System.out.println("Priority mix at call time: " + h.labelMix(s));
 
         ExecutorService pool = Executors.newFixedThreadPool(Math.min(4, Runtime.getRuntime().availableProcessors()));
@@ -56,7 +58,7 @@ public final class BenchmarkMain {
         java.util.Map<BenchmarkHarness.Variant, List<Future<BenchmarkHarness.RunResult>>> fs = new java.util.LinkedHashMap<>();
         for (BenchmarkHarness.Variant v : BenchmarkHarness.DEFAULT_VARIANTS) {
             for (int r = 0; r < reps; r++) {
-                BenchmarkHarness.Settings sr = new BenchmarkHarness.Settings(s.incidents(), s.hours(), s.seed() + r, s.surgeSize(), s.tickMs());
+                BenchmarkHarness.Settings sr = s.withSeed(s.seed() + r);
                 fs.computeIfAbsent(v, k -> new ArrayList<>()).add(pool.submit(() -> h.run(v, sr, null)));
             }
         }
@@ -105,7 +107,7 @@ public final class BenchmarkMain {
 
     public static String save(Daos d, List<BenchmarkHarness.Metrics> rs, BenchmarkHarness.Settings s) {
         long now = System.currentTimeMillis();
-        String label = "bench-" + s.seed() + "-" + s.incidents() + "-" + now;
+        String label = "bench-" + s.fleet() + "-" + s.seed() + "-" + s.incidents() + "-" + now;
         List<BenchmarkRow> rows = new ArrayList<>();
         for (BenchmarkHarness.Metrics m : rs) {
             for (String metric : List.of("mean response (min)", "p95 response (min)", "critical mean (min)", "critical p95 (min)",

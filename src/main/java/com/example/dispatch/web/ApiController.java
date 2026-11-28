@@ -171,7 +171,7 @@ public class ApiController {
     @GetMapping("/places")
     public List<Map<String, Object>> places() {
         return sys.gazetteer.places().stream().map(p -> Map.<String, Object>of("id", p.id(), "name", p.name(),
-                "kind", p.kind(), "lat", p.point().lat(), "lon", p.point().lon())).toList();
+                "kind", p.kind(), "lat", p.point().lat(), "lon", p.point().lon(), "aliases", p.aliases())).toList();
     }
 
     // ------------------------------------------------------------------ simulation

@@ -1,61 +1,79 @@
-/* Design tokens: the only place colors, sizes and timings are defined (see DESIGN.md). */
+/* Design tokens: the only place colors, sizes and timings are defined (see DESIGN.md). Theme: "neon control room". */
+@font-face { font-family: "Orbitron"; font-weight: 600; font-display: swap; src: url("../fonts/orbitron-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Orbitron"; font-weight: 800; font-display: swap; src: url("../fonts/orbitron-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Rajdhani"; font-weight: 500; font-display: swap; src: url("../fonts/rajdhani-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Rajdhani"; font-weight: 600; font-display: swap; src: url("../fonts/rajdhani-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("../fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 600; font-display: swap; src: url("../fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2"); }
+
 :root {
   color-scheme: dark;
 
-  /* surfaces */
-  --bg: #0b0f14;
-  --surface: #121821;
-  --surface-2: #18202b;
-  --surface-3: #202a37;
-  --border: #263241;
-  --border-strong: #34445a;
-  --text: #e6edf5;
-  --text-muted: #8b9bb0;
-  --text-faint: #5d6b7e;
-  --on-color: #0b0f14;
-  --accent: #4cc2ff;
-  --accent-soft: rgba(76, 194, 255, 0.16);
-  --scrim: rgba(5, 8, 12, 0.72);
+  /* surfaces: deep navy glass over a grid */
+  --bg: #04060c;
+  --bg-grid: rgba(0, 229, 255, 0.045);
+  --surface: rgba(10, 16, 30, 0.86);
+  --surface-2: rgba(16, 26, 46, 0.9);
+  --surface-3: rgba(26, 40, 68, 0.95);
+  --surface-solid: #0a101e;
+  --border: rgba(0, 229, 255, 0.14);
+  --border-strong: rgba(0, 229, 255, 0.32);
+  --text: #e8f4ff;
+  --text-muted: #8fa6c4;
+  --text-faint: #5b6f8c;
+  --on-color: #03060c;
+  --accent: #00e5ff;
+  --accent-2: #ff2bd6;
+  --accent-soft: rgba(0, 229, 255, 0.14);
+  --scrim: rgba(2, 4, 10, 0.78);
+  --gradient-brand: linear-gradient(90deg, #00e5ff, #7b61ff 55%, #ff2bd6);
 
-  /* priority */
-  --prio-critical: #ff4d5e;
-  --prio-high: #ff9f43;
-  --prio-medium: #ffd166;
-  --prio-low: #7bd389;
-  --prio-critical-soft: rgba(255, 77, 94, 0.16);
+  /* priority (always paired with a shape and a label) */
+  --prio-critical: #ff3864;
+  --prio-high: #ff9f1c;
+  --prio-medium: #ffe156;
+  --prio-low: #39ff88;
+  --prio-critical-soft: rgba(255, 56, 100, 0.16);
 
   /* unit status */
-  --unit-available: #3ddc97;
-  --unit-enroute: #4cc2ff;
-  --unit-onscene: #c792ea;
-  --unit-returning: #8b9bb0;
-  --unit-unavailable: #5d6b7e;
+  --unit-available: #39ff88;
+  --unit-enroute: #00e5ff;
+  --unit-onscene: #c77dff;
+  --unit-returning: #8fa6c4;
+  --unit-unavailable: #5b6f8c;
 
   /* confidence chips (neutral tints, never priority colors) */
-  --conf-high: #c9d6e6;
-  --conf-med: #94a3b8;
-  --conf-low: #64748b;
+  --conf-high: #d4e6ff;
+  --conf-med: #93a8c6;
+  --conf-low: #5b6f8c;
 
-  /* charts (benchmark and models views) */
-  /* categorical series (fixed order, validated on --surface: worst CVD dE 11.1) */
+  /* charts: categorical series (fixed order, validated on #0a101e: worst CVD dE 11.1) */
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #00a888;
   --series-4: #d28e05;
-  --grid: #1e2835;
-  --heat-0: rgba(76, 194, 255, 0);
-  --heat-1: rgba(76, 194, 255, 0.55);
-  --basemap-road: #2b3a4d;
+  --grid: rgba(0, 229, 255, 0.08);
+  --heat-0: rgba(0, 229, 255, 0);
+  --heat-1: rgba(0, 229, 255, 0.55);
+  --basemap-road: #12324a;
+
+  /* glows */
+  --glow-accent: 0 0 14px rgba(0, 229, 255, 0.45), 0 0 2px rgba(0, 229, 255, 0.9);
+  --glow-magenta: 0 0 16px rgba(255, 43, 214, 0.45);
+  --glow-critical: 0 0 18px rgba(255, 56, 100, 0.55);
+  --text-glow: 0 0 10px rgba(0, 229, 255, 0.55);
+  --pin-shadow: 0 0 6px currentColor;
 
   /* typography */
-  --font-ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", sans-serif;
+  --font-ui: "Rajdhani", Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", sans-serif;
+  --font-display: "Orbitron", "Rajdhani", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --fs-xs: 11px;
-  --fs-sm: 12px;
-  --fs-md: 13px;
-  --fs-lg: 15px;
-  --fs-xl: 18px;
-  --fs-2xl: 24px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
 
   /* spacing (4 px grid) */
   --sp-1: 4px;
@@ -72,27 +90,27 @@
   --r-pill: 999px;
 
   /* shadow */
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --glow-critical: 0 0 0 2px rgba(255, 77, 94, 0.5);
-  --pin-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.6);
 
   /* z-index */
   --z-map: 0;
   --z-panel: 10;
   --z-overlay: 400;
   --z-banner: 500;
+  --z-fab: 550;
   --z-toast: 600;
   --z-modal: 700;
 
   /* motion */
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-fast: 180ms;
-  --dur-med: 250ms;
-  --dur-slow: 350ms;
-  --dur-route: 600ms;
+  --dur-med: 280ms;
+  --dur-slow: 420ms;
+  --dur-route: 900ms;
   --dur-pulse: 1.6s;
+  --dur-flow: 1.2s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -102,5 +120,6 @@
     --dur-slow: 0ms;
     --dur-route: 0ms;
     --dur-pulse: 0s;
+    --dur-flow: 0s;
   }
 }

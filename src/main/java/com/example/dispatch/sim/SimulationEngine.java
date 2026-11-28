@@ -660,6 +660,11 @@ public final class SimulationEngine {
         return l == null ? null : l.route();
     }
 
+    public synchronized Long legStartOf(String unitId) {
+        Leg l = legs.get(unitId);
+        return l == null ? null : l.startAt();
+    }
+
     public synchronized Long arrivalOf(String unitId) {
         Leg l = legs.get(unitId);
         return l == null ? null : l.arriveAt();

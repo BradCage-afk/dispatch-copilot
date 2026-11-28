@@ -1,7 +1,8 @@
 // Live dashboard wiring: state, SSE stream, top bar, stats, shortcuts, views.
 import { api, post, patch } from './api.js';
 import { el, clock, dur, toast, announce, PRIO } from './util.js';
-import { LiveMap } from './map.js';
+import { LiveMap, simClock } from './map.js';
+import { QuickReport } from './quick.js';
 import { Queue } from './queue.js';
 import { Detail } from './detail.js';
 import { InputPanel, loadScenarios } from './input.js';
@@ -16,7 +17,10 @@ const map = new LiveMap('map', {
     catch (e) { toast('Correction failed', e.message, 'error'); }
   },
   onUnit: (id) => { const u = state.units.get(id); if (u?.incidentId) select(u.incidentId); },
+  onContext: (ll) => quick.open({ lat: ll.lat, lon: ll.lng }),
 });
+const quick = new QuickReport(map, { onCreated: (i) => { upsertIncident(i); select(i.id); } });
+document.getElementById('fab-report').addEventListener('click', () => quick.open());
 const queue = new Queue($('queue'), { onSelect: (id) => select(id) });
 const detail = new Detail($('detail'), { onChanged: () => refreshAll() });
 let previewMarker = null;
@@ -68,14 +72,14 @@ function render() {
   const now = state.sim?.now || Date.now();
   queue.render([...state.incidents.values()], now);
   $('queue-count').textContent = state.incidents.size;
-  $('st-open').textContent = state.incidents.size;
+  setStat('st-open', state.incidents.size);
   renderUnits();
 }
 
 function renderUnits() {
   const list = [...state.units.values()].sort((a, b) => a.id.localeCompare(b.id));
   const avail = list.filter(u => u.status === 'AVAILABLE').length;
-  $('st-units').textContent = `${avail} / ${list.length}`;
+  setStat('st-units', `${avail} / ${list.length}`);
   $('units-count').textContent = `${avail} free`;
   $('units').replaceChildren(...list.map(u => el('div', { class: 'unit-row', onclick: () => { map.focusUnit(u.id); if (u.incidentId) select(u.incidentId); } },
     el('span', { class: 'mono' }, u.id),
@@ -103,6 +107,7 @@ function connect() {
   on('incident.created', (i) => upsertIncident(i));
   on('incident.updated', (i) => { upsertIncident(i); if (i.id === state.selected) debounceDetail(); });
   on('unit.updated', (d) => {
+    if (d.simNow) simClock.sync(d.simNow);
     for (const u of d.units) {
       if (d.moved) { const s = state.units.get(u.id); if (s) { s.lat = u.lat; s.lon = u.lon; map.moveUnit(u.id, u.lat, u.lon); } }
       else upsertUnit(u);
@@ -129,6 +134,7 @@ function debounceDetail() { clearTimeout(detailTimer); detailTimer = setTimeout(
 
 function setSim(s) {
   state.sim = s;
+  simClock.sync(s.now, s.speed, s.paused);
   $('clock').textContent = clock(s.now);
   $('traffic').textContent = s.traffic;
   $('pause').textContent = s.paused ? 'Resume' : 'Pause';
@@ -146,11 +152,24 @@ async function refreshAll() {
   refreshStats();
 }
 
+/** Updates a stat tile; numbers count up and the tile flashes when the value changes. */
+function setStat(id, value) {
+  const e = $(id), old = e.textContent, v = String(value);
+  if (old === v) return;
+  e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
+  const from = parseFloat(old), to = parseFloat(v);
+  if (!isNaN(from) && !isNaN(to) && String(to) === v && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const t0 = performance.now();
+    const step = (t) => { const f = Math.min(1, (t - t0) / 400); e.textContent = String(Math.round(from + (to - from) * f)); if (f < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  } else e.textContent = v;
+}
+
 async function refreshStats() {
   try {
     const s = await api('/api/analytics/summary');
-    $('st-resp').textContent = dur(s.liveAvgResponseMs);
-    $('st-msgs').textContent = s.messages;
+    setStat('st-resp', dur(s.liveAvgResponseMs));
+    setStat('st-msgs', s.messages);
   } catch { /* ignore */ }
 }
 setInterval(refreshStats, 4000);
@@ -188,7 +207,7 @@ $('toggle-side').addEventListener('click', () => $('side').classList.toggle('ope
 $('help').addEventListener('click', showHelp);
 
 function showHelp() {
-  const keys = [['/', 'focus the message box'], ['Enter', 'send the report'], ['j / k', 'next / previous incident'],
+  const keys = [['n', 'report an emergency (quick form)'], ['right-click map', 'report an emergency at that spot'], ['/', 'focus the message box'], ['Enter', 'send the report'], ['j / k', 'next / previous incident'],
     ['r', 'resolve the selected incident'], ['Space', 'pause or resume the simulation'], ['1-4', 'switch views'],
     ['m', 'toggle the microphone'], ['?', 'this help'], ['Esc', 'close']];
   const m = el('div', { class: 'modal', onclick: (e) => { if (e.target === m) m.remove(); } },
@@ -200,7 +219,7 @@ function showHelp() {
 
 document.addEventListener('keydown', (e) => {
   const typing = ['TEXTAREA', 'INPUT', 'SELECT'].includes(document.activeElement.tagName);
-  if (e.key === 'Escape') { document.querySelector('.modal')?.remove(); document.activeElement.blur(); return; }
+  if (e.key === 'Escape') { if (map.picking) { map.stopPick(); quick.open(); return; } document.querySelector('.modal')?.remove(); document.activeElement.blur(); return; }
   if (typing) return;
   const ids = queue.ids();
   const at = ids.indexOf(state.selected);
@@ -211,6 +230,7 @@ document.addEventListener('keydown', (e) => {
     case 'r': if (state.selected != null) post(`/api/incidents/${state.selected}/resolve`).catch(() => {}); break;
     case ' ': e.preventDefault(); $('pause').click(); break;
     case 'm': $('mic').click(); break;
+    case 'n': e.preventDefault(); quick.open(); break;
     case '?': showHelp(); break;
     case '1': case '2': case '3': case '4': showView(['live', 'benchmark', 'models', 'replay'][+e.key - 1]); break;
   }

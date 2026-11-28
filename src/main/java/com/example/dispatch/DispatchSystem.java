@@ -139,7 +139,11 @@ public final class DispatchSystem implements AutoCloseable {
 
     private void seedUnits(long now) {
         daos.tx().run(c -> {
-            if (daos.units().findAll(c).isEmpty()) daos.units().insertBatch(c, Fleet.seed(now));
+            // Insert any configured unit that is missing (so switching compact -> city adds units, never removes).
+            java.util.Set<String> have = new java.util.HashSet<>();
+            for (Unit u : daos.units().findAll(c)) have.add(u.id);
+            List<Unit> missing = Fleet.of(cfg.fleet(), now).stream().filter(u -> !have.contains(u.id)).toList();
+            if (!missing.isEmpty()) daos.units().insertBatch(c, missing);
         });
     }
 
@@ -217,7 +221,7 @@ public final class DispatchSystem implements AutoCloseable {
                 st.executeUpdate("DELETE FROM incidents WHERE extractor <> 'history'");
                 st.executeUpdate("DELETE FROM units");
             }
-            daos.units().insertBatch(c, Fleet.seed(engine.now()));
+            daos.units().insertBatch(c, Fleet.of(cfg.fleet(), engine.now()));
         });
         restore();
         if (was) startTicker();

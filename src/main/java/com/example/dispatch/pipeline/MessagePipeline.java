@@ -98,6 +98,28 @@ public final class MessagePipeline {
         return new Result(r.incident().copy(), r.duplicate(), false, ex, loc, ms);
     }
 
+    /**
+     * A report filled in through the quick form: the fields are already structured, so extraction is skipped and the
+     * incident goes straight to the engine. Idempotent on {@code sourceKey} like {@link #process}.
+     */
+    public Result submitStructured(Incident draft, String description, String sourceKey) {
+        draft.sourceKey = sourceKey == null || sourceKey.isBlank() ? null : sourceKey;
+        Object lock = draft.sourceKey == null ? new Object() : keyLocks.computeIfAbsent(draft.sourceKey, k -> new Object());
+        synchronized (lock) {
+            if (draft.sourceKey != null) {
+                Optional<Long> existing = findBySourceKey.apply(draft.sourceKey);
+                if (existing.isPresent()) {
+                    return new Result(engine.openIncident(existing.get()).orElse(null), false, true, null, null, Map.of());
+                }
+            }
+            long t0 = System.nanoTime();
+            SimulationEngine.SubmitResult r = engine.submit(draft, description);
+            double ms = (System.nanoTime() - t0) / 1e6;
+            latency.record("engine", (long) (ms * 1000));
+            return new Result(r.incident().copy(), r.duplicate(), false, null, null, Map.of("engine", ms, "total", ms));
+        }
+    }
+
     /** Progressive extraction for streaming speech: nothing is persisted and no incident is created. */
     public Preview preview(String raw) {
         String text = validate(raw);

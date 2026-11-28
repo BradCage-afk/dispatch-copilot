@@ -53,7 +53,10 @@ final class Dtos {
         return m;
     }
 
-    static Map<String, Object> unit(Unit u, Route r, Long arriveAt) {
+    static Map<String, Object> unit(Unit u, Route r, Long arriveAt) { return unit(u, r, arriveAt, null); }
+
+    /** {@code legStart} + {@code arriveAt} + {@code route} let the browser move the unit smoothly along the road. */
+    static Map<String, Object> unit(Unit u, Route r, Long arriveAt, Long legStart) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", u.id);
         m.put("type", u.type);
@@ -73,11 +76,12 @@ final class Dtos {
             m.put("routeEtaS", Math.round(r.etaS()));
         }
         if (arriveAt != null) m.put("arriveAt", arriveAt);
+        if (legStart != null) m.put("legStart", legStart);
         return m;
     }
 
     static Map<String, Object> unitWithRoute(Unit u, SimulationEngine e) {
-        return unit(u, e.routeOf(u.id), e.arrivalOf(u.id));
+        return unit(u, e.routeOf(u.id), e.arrivalOf(u.id), e.legStartOf(u.id));
     }
 
     /** Positions only (the per-tick movement stream). */
