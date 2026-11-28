@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Used only by the Docker build. Shared build machines can be rate-limited by Maven Central,
+     so dependencies come from the mirror named in MAVEN_MIRROR. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+  <mirrors>
+    <mirror>
+      <id>build-mirror</id>
+      <mirrorOf>central</mirrorOf>
+      <url>${env.MAVEN_MIRROR}</url>
+    </mirror>
+  </mirrors>
+</settings>

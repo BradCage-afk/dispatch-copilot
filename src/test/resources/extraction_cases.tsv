@@ -1,0 +1,49 @@
+# text	type	place_id	hazards(comma or -)	sev_min-sev_max	people(or -)	lang
+Fire in a 3 storey building near Silk Board junction, people trapped on top floor	FIRE	silk_board	FIRE,TRAPPED	4-5	-	en
+Huge fire at Koramangala 5th block restaurant, smoke everywhere	FIRE	koramangala	FIRE,SMOKE	4-5	-	en
+Small fire in a garbage dump behind Forum Mall, under control	FIRE	forum_mall	FIRE	1-3	-	en
+Gas cylinder blast in a house in Jayanagar 4th block, 2 people injured	FIRE	jayanagar	-	3-5	2	en
+Accident on Hebbal flyover, car hit a bike, rider bleeding badly	ACCIDENT	hebbal_flyover	BLEEDING	4-5	-	en
+Two wheeler skidded opposite Marathahalli bridge, minor injuries	ACCIDENT	marathahalli_bridge	-	1-3	-	en
+Bus and lorry collision near Tin Factory, 5 people injured	ACCIDENT	tin_factory	-	3-5	5	en
+Old man collapsed near MG Road metro, not breathing	MEDICAL	m_mg_road	UNCONSCIOUS	4-5	1	en
+Pregnant lady in labour pain at HSR Layout sector 2, need ambulance urgently	MEDICAL	hsr_layout	-	3-5	-	en
+My father has chest pain, we are in Indiranagar 100 feet road	MEDICAL	indiranagar	-	3-4	1	en
+Chain snatching near Jayanagar police station, woman injured	CRIME	p_jayanagar	-	2-4	-	en
+Man with a knife threatening people outside Majestic bus stand	CRIME	majestic	WEAPON	3-5	-	en
+Burglary in a house in Whitefield, thieves ran away	CRIME	whitefield	-	1-3	-	en
+Flood water entering houses in Bellandur, many people stuck	RESCUE	bellandur	FLOODING,TRAPPED	4-5	8	en
+Wall collapsed near KR Market, labourers trapped under debris	RESCUE	kr_market	TRAPPED	4-5	-	en
+Child fell into an open borewell in Kengeri	RESCUE	kengeri	-	3-5	-	en
+Tree fell on a car on Sarjapur Road, driver stuck inside	RESCUE	sarjapur_road	TRAPPED	3-5	-	en
+Koramangala mein aag lagi hai, bahut dhuan hai, jaldi aao	FIRE	koramangala	FIRE,SMOKE	4-5	-	hi-Latn
+Silk board ke paas accident hua hai, ek aadmi behosh hai	ACCIDENT	silk_board	UNCONSCIOUS	4-5	1	hi-mix
+Majestic ke saamne ladai ho rahi hai, ek ke paas chaku hai	CRIME	majestic	WEAPON	3-5	-	hi-Latn
+Bellandur mein paani bhar gaya, teen log phas gaye hain	RESCUE	bellandur	FLOODING,TRAPPED	4-5	3	hi-Latn
+Meri dadi ko saans lene mein dikkat hai, hum Malleshwaram mein hain	MEDICAL	malleshwaram	-	3-4	-	hi-Latn
+Hebbal flyover pe truck palat gaya, driver ghayal hai, khoon beh raha hai	ACCIDENT	hebbal_flyover	BLEEDING	4-5	-	hi-Latn
+Whitefield mein chori hui hai, chor bhaag gaya	CRIME	whitefield	-	1-3	-	hi-Latn
+कोरमंगला में आग लगी है, लोग फंसे हुए हैं	FIRE	koramangala	FIRE,TRAPPED	4-5	-	hi
+सिल्क बोर्ड के पास दुर्घटना हुई है, दो लोग घायल हैं	ACCIDENT	silk_board	-	3-5	2	hi
+मैजेस्टिक के सामने एक बुजुर्ग आदमी बेहोश हो गए हैं	MEDICAL	majestic	UNCONSCIOUS	4-5	1	hi
+बेलंदूर में बाढ़ आ गई है, पानी भर गया है, बच्चे फंसे हैं	RESCUE	bellandur	FLOODING,TRAPPED	4-5	-	hi
+इंदिरानगर में चोरी हुई है, चोर के पास चाकू था	CRIME	indiranagar	WEAPON	2-4	-	hi
+ಕೋರಮಂಗಲದಲ್ಲಿ ಬೆಂಕಿ ಬಿದ್ದಿದೆ, ತುಂಬಾ ಹೊಗೆ ಇದೆ	FIRE	koramangala	FIRE,SMOKE	4-5	-	kn
+ಸಿಲ್ಕ್ ಬೋರ್ಡ್ ಹತ್ತಿರ ಅಪಘಾತ ಆಗಿದೆ, ಇಬ್ಬರು ಗಾಯಾಳು	ACCIDENT	silk_board	-	3-5	2	kn
+ಮೆಜೆಸ್ಟಿಕ್ ಬಳಿ ಒಬ್ಬ ಅಜ್ಜ ಪ್ರಜ್ಞೆ ತಪ್ಪಿ ಬಿದ್ದಿದ್ದಾರೆ	MEDICAL	majestic	UNCONSCIOUS	4-5	1	kn
+ಬೆಳ್ಳಂದೂರಿನಲ್ಲಿ ಪ್ರವಾಹ, ಮನೆಗಳಿಗೆ ನೀರು ನುಗ್ಗಿದೆ, ಜನ ಸಿಕ್ಕಿಹಾಕಿಕೊಂಡಿದ್ದಾರೆ	RESCUE	bellandur	FLOODING,TRAPPED	4-5	-	kn
+ಜಯನಗರದಲ್ಲಿ ಕಳ್ಳತನ ಆಗಿದೆ, ಕಳ್ಳನ ಹತ್ರ ಚಾಕು ಇತ್ತು	CRIME	jayanagar	WEAPON	2-4	-	kn
+ಹೆಬ್ಬಾಳ ಮೇಲ್ಸೇತುವೆ ಮೇಲೆ ಲಾರಿ ಡಿಕ್ಕಿ, ರಕ್ತ ಸುರಿಯುತ್ತಿದೆ	ACCIDENT	hebbal_flyover	BLEEDING	4-5	-	kn
+Koramangala alli benki biddide guru, bega banni	FIRE	koramangala	FIRE	3-5	-	kn-Latn
+Silk board hattira accident aagide, obba prajne illade biddidane	ACCIDENT	silk_board	UNCONSCIOUS	4-5	1	kn-mix
+Bellandur nalli neeru nuggide, mooru jana sikkihakondiddare	RESCUE	bellandur	FLOODING,TRAPPED	4-5	3	kn-Latn
+Majestic hattira jagala aagtide, obbana kaili chaaku ide	CRIME	majestic	WEAPON	3-5	-	kn-Latn
+Malleshwaram alli ajjige usiru kashta aagtide, ambulance kalsi	MEDICAL	malleshwaram	-	3-5	-	kn-Latn
+bhai fire lagi hai near forum mall, please send fire brigade fast	FIRE	forum_mall	FIRE	3-5	-	hi-mix
+accident ho gaya opp Phoenix mall, 2 log injured hai, ambulance bhejo	ACCIDENT	phoenix_mall	-	3-5	2	hi-mix
+sir building collapse near Ejipura, many people inside, hurry	RESCUE	ejipura	-	4-5	8	en
+someone stabbed a guy behind Brigade road pub, he is bleeding	CRIME	brigade_road	WEAPON,BLEEDING	4-5	-	en
+kid not responding after drowning in Agara lake	RESCUE	agara_lake	UNCONSCIOUS	4-5	-	en
+snake bite case in Yelahanka new town, boy aged 10	MEDICAL	yelahanka	-	3-4	-	en
+fire near silkbord junction, smoke coming out from shop	FIRE	silk_board	FIRE,SMOKE	3-5	-	en
+accident near hebbal flyovr, car overturned	ACCIDENT	hebbal_flyover	-	3-5	-	en
