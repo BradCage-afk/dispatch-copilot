@@ -12,6 +12,9 @@ import java.util.Optional;
 /** Incident aggregate: incidents, their priority factors and their (deduplicated) reports. */
 public interface IncidentDao {
     long insert(Connection c, Incident i) throws SQLException;
+    /** JDBC batch insert, used to seed simulated history. */
+    void insertBatch(Connection c, List<Incident> incidents) throws SQLException;
+    long count(Connection c) throws SQLException;
     void update(Connection c, Incident i) throws SQLException;
     Optional<Incident> findById(Connection c, long id) throws SQLException;
     Optional<Incident> findBySourceKey(Connection c, String key) throws SQLException;

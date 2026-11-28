@@ -46,6 +46,33 @@ public final class JdbcIncidentDao implements IncidentDao {
     }
 
     @Override
+    public void insertBatch(Connection c, List<Incident> incidents) throws SQLException {
+        String sql = "INSERT INTO incidents (source_key, type, severity, people, hazards, vulnerable, summary, "
+                + "location_phrase, place_id, location_name, lat, lon, loc_confidence, uncertainty_m, priority_score, "
+                + "priority_label, status, language, extractor, extraction_json, original_text, report_count, "
+                + "surge_cluster, requeued, created_at, assigned_at, first_arrival_at, resolved_at) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            int n = 0;
+            for (Incident i : incidents) {
+                Rows.setString(ps, 1, i.sourceKey);
+                bindBody(ps, 2, i);
+                ps.addBatch();
+                if (++n % 500 == 0) ps.executeBatch();
+            }
+            ps.executeBatch();
+        }
+    }
+
+    @Override
+    public long count(Connection c) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM incidents"); ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getLong(1);
+        }
+    }
+
+    @Override
     public void update(Connection c, Incident i) throws SQLException {
         String sql = "UPDATE incidents SET type=?, severity=?, people=?, hazards=?, vulnerable=?, summary=?, "
                 + "location_phrase=?, place_id=?, location_name=?, lat=?, lon=?, loc_confidence=?, uncertainty_m=?, "
