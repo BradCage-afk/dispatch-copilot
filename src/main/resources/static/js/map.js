@@ -175,24 +175,18 @@ export class LiveMap {
     this.clearRoute(unitId);
     if (!pts || pts.length < 2) return;
     const color = cssVar(returning ? '--unit-returning' : reposition ? '--unit-available' : '--accent');
-    const group = L.layerGroup();
-    if (!returning && !reposition) group.addLayer(L.polyline(pts, { color, weight: 9, opacity: 0.35, className: 'route-glow', interactive: false }));
-    const line = L.polyline(pts, { color, weight: returning || reposition ? 2 : 3, opacity: 0.95,
-      dashArray: returning ? '6 8' : null, className: returning || reposition ? '' : 'route-flow', interactive: false });
-    group.addLayer(line);
-    group.addTo(this.map);
+    const line = L.polyline(pts, { color, weight: returning || reposition ? 2 : 3, opacity: 0.85,
+      dashArray: returning ? '6 6' : null, interactive: false }).addTo(this.map);
     const path = line.getElement && line.getElement();
-    if (path && !returning && !reducedMotion()) {           // draw-on, then switch to the flowing dash
+    if (path && !returning && !reducedMotion()) {           // draw-on animation
       const len = path.getTotalLength();
-      path.classList.remove('route-flow');
       path.style.strokeDasharray = `${len}`;
       path.style.strokeDashoffset = `${len}`;
       path.getBoundingClientRect();
       path.style.transition = `stroke-dashoffset ${cssVar('--dur-route')} ease-out`;
       path.style.strokeDashoffset = '0';
-      setTimeout(() => { path.style.transition = ''; path.style.strokeDasharray = ''; path.style.strokeDashoffset = ''; path.classList.add('route-flow'); }, 950);
     }
-    this.routes.set(unitId, group);
+    this.routes.set(unitId, line);
   }
 
   clearRoute(unitId) { this.routes.get(unitId)?.remove(); this.routes.delete(unitId); }
