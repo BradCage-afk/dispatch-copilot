@@ -144,7 +144,7 @@ section > .label { display: block; margin-bottom: var(--sp-2); }
 /* ---------- map markers ---------- */
 .pin { position: relative; width: 22px; height: 22px; display: grid; place-items: center; animation: pin-drop var(--dur-slow) var(--ease-overshoot); }
 @keyframes pin-drop { from { transform: translateY(-24px); opacity: 0; } }
-.pin svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.pin svg { width: 22px; height: 22px; filter: drop-shadow(var(--pin-shadow)); }
 .pin.selected svg { stroke: var(--text); stroke-width: 2; }
 .pin .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--prio-critical); animation: pulse var(--dur-pulse) ease-out infinite; }
 @keyframes pulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
@@ -209,34 +209,36 @@ td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-
 .ticks i { position: absolute; top: 0; width: 2px; height: 10px; background: var(--c, var(--text-faint)); }
 
 /* ---------- responsive ---------- */
+.mobile-only, .narrow-only { display: none !important; }
+.chips { flex-wrap: nowrap; overflow-x: auto; }
 @media (max-width: 1100px) {
+  .narrow-only { display: inline-flex !important; }
+  .brand, .traffic, .simctl .label, #speed-v { display: none; }
+  .topbar { gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+  .simctl input[type=range] { width: 72px; }
   .live-view { grid-template-columns: 280px 1fr; }
-  .side { position: fixed; right: 0; top: 96px; bottom: 120px; width: 360px; z-index: var(--z-overlay); box-shadow: var(--shadow-2); transform: translateX(100%); transition: transform var(--dur-med) var(--ease-out); }
+  .side { position: fixed; right: 0; top: 96px; bottom: 110px; width: 360px; z-index: var(--z-overlay); box-shadow: var(--shadow-2); transform: translateX(105%); transition: transform var(--dur-med) var(--ease-out); }
   .side.open { transform: none; }
   .grid2 { grid-template-columns: 1fr; }
+  .input-panel { grid-template-columns: auto 1fr auto; row-gap: var(--sp-2); }
+  .input-panel > div:last-child { grid-column: 1 / -1; justify-content: flex-end; flex-wrap: wrap; }
+  .wave { display: none; }
+  #health { display: none; }
+  .tiles { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 760px) {
+  .mobile-only { display: inline-flex !important; }
+  .topbar { flex-wrap: wrap; }
+  .tabs { order: 3; width: 100%; overflow-x: auto; }
+  .simctl #speed, .simctl #reset, .simctl #help { display: none; }
   .live-view { grid-template-columns: 1fr; }
   .queue { display: none; }
-  .queue.open { display: flex; position: fixed; inset: 96px 0 120px 0; z-index: var(--z-overlay); }
-  .side { width: 100%; }
-  .input-panel { grid-template-columns: auto 1fr auto; }
-  .wave, #lang { display: none; }
+  .queue.open { display: flex; position: fixed; inset: 120px 0 150px 0; z-index: var(--z-overlay); }
+  .side { width: 100%; top: 120px; }
+  .input-panel { grid-template-columns: auto 1fr; }
+  #lang, .chips, footer > span:last-child { display: none; }
   .stats { grid-template-columns: repeat(2, 1fr); }
-  .tabs .tab { padding: var(--sp-2); }
-  .simctl input[type=range], .brand { display: none; }
-  .mobile-only { display: inline-flex !important; }
+  .stat { padding: var(--sp-1) var(--sp-3); }
+  .stat .v { font-size: var(--fs-lg); }
+  #run-demo { flex: 1; }
 }
-.mobile-only { display: none !important; }
-
-/* ---------- charts ---------- */
-.chart { position: relative; }
-.chart svg { display: block; width: 100%; overflow: visible; }
-.chart .axis text, .chart .lbl { fill: var(--text-muted); font: 400 var(--fs-xs) var(--font-ui); }
-.chart .axis line, .chart .grid line { stroke: var(--grid); }
-.chart .tip { position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--border-strong);
-  border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); box-shadow: var(--shadow-2);
-  white-space: nowrap; z-index: var(--z-overlay); }
-.legend { display: flex; gap: var(--sp-4); flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-muted); }
-.legend i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; background: var(--c); margin-right: var(--sp-1); vertical-align: middle; }
-.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: var(--sp-1); }
