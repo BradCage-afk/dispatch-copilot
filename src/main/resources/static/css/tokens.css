@@ -37,8 +37,12 @@
   --conf-low: #64748b;
 
   /* charts (benchmark and models views) */
-  --series-baseline: #8b9bb0;
-  --series-optimized: #4cc2ff;
+  /* categorical series (fixed order, validated on --surface: worst CVD dE 11.1) */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --grid: #1e2835;
   --heat-0: rgba(76, 194, 255, 0);
   --heat-1: rgba(76, 194, 255, 0.55);
   --basemap-road: #2b3a4d;

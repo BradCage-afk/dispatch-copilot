@@ -293,6 +293,7 @@ public final class SimulationEngine {
             listener.surgeEnded(activeSurge.id());
             activeSurge = null;
         }
+        if (activeSurge == null) releaseIdleMutualAid();
         if (!moved.isEmpty()) { store.positions(moved, now); listener.unitsMoved(moved); }
         if (now - lastSnapshot >= cfg.snapshotEveryMs()) { store.snapshot(units.values(), now); lastSnapshot = now; }
         if (now - lastClockSave >= 60_000) { store.saveClock(now); lastClockSave = now; }
@@ -541,7 +542,7 @@ public final class SimulationEngine {
         Optional<SurgeCluster> c = surge.detect(open.values(), now);
         if (c.isEmpty()) return;
         SurgeCluster cl = c.get();
-        boolean isNew = activeSurge == null || !activeSurge.id().equals(cl.id());
+        boolean isNew = activeSurge == null;     // membership changes update the cluster; aid is requested once
         activeSurge = cl;
         for (Long id : cl.incidentIds()) {
             Incident i = open.get(id);
@@ -551,10 +552,8 @@ public final class SimulationEngine {
             store.updateIncident(i, "SURGE", "escalated: part of surge " + cl.id(), now);
             listener.incidentUpdated(i);
         }
-        if (isNew) {
-            listener.surgeDetected(cl);
-            requestMutualAid(cl);
-        }
+        listener.surgeDetected(cl);
+        if (isNew) requestMutualAid(cl);
     }
 
     private void requestMutualAid(SurgeCluster cl) {
@@ -584,6 +583,21 @@ public final class SimulationEngine {
             units.put(u.id, u);
             store.addUnit(u, now);
             listener.unitUpdated(u, null);
+        }
+    }
+
+    /** After the surge, mutual aid units go home as soon as they are idle. */
+    private void releaseIdleMutualAid() {
+        pendingMutualAid.clear();
+        mutualAidAt.clear();
+        for (Unit u : new ArrayList<>(units.values())) {
+            if (u.mutualAid && u.status == UnitStatus.AVAILABLE && !legs.containsKey(u.id)) {
+                units.remove(u.id);
+                u.status = UnitStatus.UNAVAILABLE;
+                u.statusSince = now;
+                store.unitUpdated(u, now);
+                listener.unitUpdated(u, null);
+            }
         }
     }
 

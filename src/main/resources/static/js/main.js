@@ -47,6 +47,9 @@ function upsertIncident(i) {
 }
 
 function upsertUnit(u) {
+  if (u.mutualAid && u.status === 'UNAVAILABLE' && state.units.has(u.id)) {   // released after the surge
+    state.units.delete(u.id); map.removeUnit(u.id); return;
+  }
   const prev = state.units.get(u.id) || {};
   const merged = { ...prev, ...u };
   if (u.status === 'AVAILABLE' && !u.route) { delete merged.route; }

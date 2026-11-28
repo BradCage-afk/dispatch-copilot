@@ -228,3 +228,15 @@ td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-
   .mobile-only { display: inline-flex !important; }
 }
 .mobile-only { display: none !important; }
+
+/* ---------- charts ---------- */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart .axis text, .chart .lbl { fill: var(--text-muted); font: 400 var(--fs-xs) var(--font-ui); }
+.chart .axis line, .chart .grid line { stroke: var(--grid); }
+.chart .tip { position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--border-strong);
+  border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); box-shadow: var(--shadow-2);
+  white-space: nowrap; z-index: var(--z-overlay); }
+.legend { display: flex; gap: var(--sp-4); flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-muted); }
+.legend i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; background: var(--c); margin-right: var(--sp-1); vertical-align: middle; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: var(--sp-1); }

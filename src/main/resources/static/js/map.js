@@ -140,6 +140,8 @@ export class LiveMap {
 
   clearRoute(unitId) { this.routes.get(unitId)?.remove(); this.routes.delete(unitId); }
 
+  removeUnit(id) { this.units.get(id)?.remove(); this.units.delete(id); this.clearRoute(id); }
+
   focusUnit(id) { const m = this.units.get(id); if (m) this.map.panTo(m.getLatLng()); }
 
   // ---------------------------------------------------------------- surge and coverage
