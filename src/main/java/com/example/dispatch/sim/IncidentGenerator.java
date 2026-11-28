@@ -107,6 +107,16 @@ public final class IncidentGenerator {
         else if (v < 0.25) i.vulnerable.add(Vulnerable.ELDERLY);
         else if (v < 0.29 && t == IncidentType.MEDICAL) i.vulnerable.add(Vulnerable.PREGNANT);
         if (i.hazards.contains(Hazard.TRAPPED) || i.hazards.contains(Hazard.UNCONSCIOUS)) i.severity = Math.min(5, i.severity + 1);
+        if (i.severity == 5) {      // the most severe calls come with their typical life threat and more people
+            i.hazards.add(switch (t) {
+                case FIRE, RESCUE -> Hazard.TRAPPED;
+                case MEDICAL -> Hazard.UNCONSCIOUS;
+                case ACCIDENT -> Hazard.BLEEDING;
+                case CRIME -> Hazard.WEAPON;
+                case OTHER -> Hazard.SMOKE;
+            });
+            i.people = Math.max(i.people, 2 + rng.nextInt(5));
+        }
         i.summary = "Simulated " + t.name().toLowerCase() + " near " + p.name();
         i.locationPhrase = "near " + p.name();
         i.placeId = p.id();

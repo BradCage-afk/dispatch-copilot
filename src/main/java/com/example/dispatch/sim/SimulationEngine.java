@@ -87,7 +87,7 @@ public final class SimulationEngine {
     private final Map<Unit, Long> mutualAidAt = new HashMap<>();
     private final List<Consumer<Incident>> resolvedHooks = new ArrayList<>();
     private SurgeCluster activeSurge;
-    private long lastRescore, lastSnapshot, lastReposition = Long.MIN_VALUE, lastClockSave, lastStateEvent;
+    private long lastRescore, lastSnapshot, lastReposition, lastClockSave, lastStateEvent;
     private int mutualAidSeq;
 
     public SimulationEngine(DispatchStore store, EngineListener listener, AssignmentStrategy strategy,
@@ -106,6 +106,7 @@ public final class SimulationEngine {
         this.now = startTime;
         this.lastRescore = startTime;
         this.lastSnapshot = startTime;
+        this.lastReposition = startTime - cfg.repositionEveryMs();   // reposition on the first tick
     }
 
     // ------------------------------------------------------------------ setup and restore
@@ -453,7 +454,7 @@ public final class SimulationEngine {
             if (!cfg.autoApprove() && recommendations.containsKey(i.id)) continue;
             double p = i.priorityScore;
             if (activeSurge != null) p += 5 * Math.min(10, i.people) + 3 * i.severity;   // surge: lives at risk first
-            for (UnitType t : pending(i)) needs.add(new Need(i.id, t, p, i.createdAt, i.point));
+            for (UnitType t : pending(i)) needs.add(new Need(i.id, t, p, i.createdAt, i.point, now - i.createdAt));
         }
         if (needs.isEmpty()) return;
         List<Unit> free = units.values().stream().filter(this::isFree).toList();

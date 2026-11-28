@@ -15,6 +15,7 @@ import java.util.List;
 public final class HungarianBatchStrategy implements AssignmentStrategy {
     static final double HORIZON_S = 3600;
 
+
     @Override public String name() { return "hungarian-batch"; }
 
     @Override
