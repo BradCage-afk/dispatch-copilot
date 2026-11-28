@@ -52,6 +52,11 @@ are dispatched along roads and incidents resolve. Data lives in `./data/dispatch
 
 The scripts run against the packaged jar (`mvn -DskipTests package` builds it).
 
+To keep it running in the background after you log out: `./start.sh` (port 8085 by default, `PORT=8080 ./start.sh`
+to change it) and `./stop.sh`. Logs go to `server.log`. From another computer, tunnel the port over SSH
+(`ssh -L 8085:localhost:8085 user@host`, or in PuTTY: Connection > SSH > Tunnels, source port 8085, destination
+`localhost:8085`) and open http://localhost:8085.
+
 ## Configuration
 
 Everything is in `src/main/resources/application.properties` and can be overridden on the command line
