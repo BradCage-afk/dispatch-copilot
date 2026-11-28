@@ -6,3 +6,4 @@ data/
 ml/.venv/
 ml/__pycache__/
 *.log
+ml/data/

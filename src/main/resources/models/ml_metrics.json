@@ -1,0 +1,271 @@
+{
+ "generated": "2026-11-28 02:49",
+ "dataset": {
+  "train": 4000,
+  "val": 500,
+  "test": 500,
+  "synthetic": true,
+  "note": "Template-generated; test set uses phrasings held out from training."
+ },
+ "deployed": "tfidf-char-lr",
+ "onnx": true,
+ "python_models": [
+  {
+   "model": "tfidf-char-lr",
+   "type_accuracy": 0.832,
+   "type_macro_f1": 0.7081,
+   "severity_accuracy": 0.816,
+   "severity_macro_f1": 0.8508,
+   "severity_within_one": 0.994,
+   "type_accuracy_by_language": {
+    "en": 0.7403,
+    "hi-Deva": 0.8305,
+    "hi-Latn": 0.9437,
+    "hinglish": 0.8784,
+    "kanglish": 0.7465,
+    "kn-Knda": 0.9178,
+    "kn-Latn": 0.7733
+   },
+   "type_confusion": {
+    "labels": [
+     "FIRE",
+     "MEDICAL",
+     "ACCIDENT",
+     "CRIME",
+     "RESCUE",
+     "OTHER"
+    ],
+    "matrix": [
+     [
+      62,
+      2,
+      0,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      146,
+      2,
+      5,
+      0,
+      1
+     ],
+     [
+      1,
+      11,
+      104,
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      10,
+      2,
+      66,
+      4,
+      5
+     ],
+     [
+      2,
+      5,
+      9,
+      0,
+      38,
+      0
+     ],
+     [
+      0,
+      9,
+      2,
+      11,
+      0,
+      0
+     ]
+    ]
+   },
+   "severity_confusion": {
+    "labels": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "matrix": [
+     [
+      74,
+      2,
+      2,
+      0,
+      0
+     ],
+     [
+      0,
+      96,
+      42,
+      1,
+      0
+     ],
+     [
+      0,
+      34,
+      97,
+      2,
+      0
+     ],
+     [
+      0,
+      0,
+      2,
+      96,
+      4
+     ],
+     [
+      0,
+      0,
+      0,
+      3,
+      45
+     ]
+    ]
+   },
+   "train_seconds": 6.2,
+   "features": 12287,
+   "deployable": true
+  },
+  {
+   "model": "neural-charbag",
+   "type_accuracy": 0.82,
+   "type_macro_f1": 0.7063,
+   "severity_accuracy": 0.802,
+   "severity_macro_f1": 0.8216,
+   "severity_within_one": 0.964,
+   "type_accuracy_by_language": {
+    "en": 0.7013,
+    "hi-Deva": 0.8814,
+    "hi-Latn": 0.8873,
+    "hinglish": 0.8243,
+    "kanglish": 0.7746,
+    "kn-Knda": 0.9452,
+    "kn-Latn": 0.7467
+   },
+   "type_confusion": {
+    "labels": [
+     "FIRE",
+     "MEDICAL",
+     "ACCIDENT",
+     "CRIME",
+     "RESCUE",
+     "OTHER"
+    ],
+    "matrix": [
+     [
+      62,
+      1,
+      0,
+      0,
+      2,
+      0
+     ],
+     [
+      4,
+      137,
+      5,
+      7,
+      0,
+      2
+     ],
+     [
+      1,
+      9,
+      105,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      8,
+      4,
+      66,
+      6,
+      3
+     ],
+     [
+      3,
+      2,
+      7,
+      1,
+      39,
+      2
+     ],
+     [
+      1,
+      8,
+      1,
+      11,
+      0,
+      1
+     ]
+    ]
+   },
+   "severity_confusion": {
+    "labels": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "matrix": [
+     [
+      72,
+      1,
+      5,
+      0,
+      0
+     ],
+     [
+      1,
+      87,
+      44,
+      3,
+      4
+     ],
+     [
+      3,
+      21,
+      106,
+      0,
+      3
+     ],
+     [
+      0,
+      0,
+      2,
+      91,
+      9
+     ],
+     [
+      0,
+      0,
+      0,
+      3,
+      45
+     ]
+    ]
+   },
+   "train_seconds": 78.49,
+   "val_type_macro_f1": 0.9966,
+   "deployable": false,
+   "note": "fastText-style EmbeddingBag over hashed char n-grams"
+  },
+  {
+   "model": "muril-finetune",
+   "skipped": "skipped: GPU available=False, transformers installed=True (MuRIL/IndicBERT fine-tuning needs both)"
+  }
+ ]
+}

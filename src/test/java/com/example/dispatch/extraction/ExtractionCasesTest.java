@@ -43,6 +43,22 @@ class ExtractionCasesTest {
     }
 
     @Test
+    void trainedHybridAlsoHandlesTheHandWrittenCases() {
+        var ex = new com.example.dispatch.ml.MlExtractor(com.example.dispatch.ml.MlModel.loadBundled(false));
+        int type = 0, sev = 0;
+        StringBuilder misses = new StringBuilder();
+        for (Case c : cases) {
+            Extraction e = ex.extract(c.text);
+            if (e.type().value().name().equals(c.type)) type++;
+            else misses.append("  ").append(c.lang).append(": ").append(c.text).append(" -> ").append(e.type().value()).append('\n');
+            if (Math.abs(e.severity().value() - (c.sevMin + c.sevMax) / 2.0) <= 1.5) sev++;
+        }
+        System.out.printf("%nTrained hybrid on the %d hand-written cases: type %.1f%%, severity near range %.1f%%%n%s",
+                cases.size(), 100.0 * type / cases.size(), 100.0 * sev / cases.size(), misses);
+        assertTrue(type >= 0.85 * cases.size());
+    }
+
+    @Test
     void ruleBasedExtractorMeetsAccuracyTargets() {
         RuleBasedExtractor ex = new RuleBasedExtractor();
         int type = 0, place = 0, sev = 0, people = 0, peopleN = 0, hzTp = 0, hzFn = 0, hzFp = 0;
