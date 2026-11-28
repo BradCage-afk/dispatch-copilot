@@ -29,6 +29,10 @@ public final class JdbcIncidentDao implements IncidentDao {
             + "priority_label, status, language, extractor, extraction_json, original_text, report_count, "
             + "surge_cluster, requeued, created_at, assigned_at, first_arrival_at, resolved_at";
 
+    static final Object[] OPEN_STATUSES = {"NEW", "ASSIGNED", "UNITS_EN_ROUTE", "ON_SCENE"};
+    public static final String OPEN_QUEUE_SQL = "SELECT " + COLS + " FROM incidents WHERE status IN (?, ?, ?, ?) "
+            + "ORDER BY priority_score DESC";
+
     @Override
     public long insert(Connection c, Incident i) throws SQLException {
         String sql = "INSERT INTO incidents (source_key, type, severity, people, hazards, vulnerable, summary, "
@@ -186,8 +190,8 @@ public final class JdbcIncidentDao implements IncidentDao {
 
     @Override
     public List<Incident> findOpenByPriority(Connection c) throws SQLException {
-        List<Incident> out = list(c, "SELECT " + COLS + " FROM incidents WHERE status <> ? ORDER BY priority_score DESC",
-                IncidentStatus.RESOLVED.name());
+        // IN (open statuses) rather than <> 'RESOLVED' so the planner can use idx_incidents_status_priority.
+        List<Incident> out = list(c, OPEN_QUEUE_SQL, (Object[]) OPEN_STATUSES);
         for (Incident i : out) i.factors = findFactors(c, i.id);
         return out;
     }

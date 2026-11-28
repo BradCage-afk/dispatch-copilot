@@ -110,6 +110,16 @@ public final class CoveragePrepositioner implements Prepositioner {
         return cov;
     }
 
+    /** Share of current expected demand within the coverage time of any of the given points. */
+    public double coverageOf(List<GeoPoint> points, long now) {
+        List<DemandModel.Cell> cells = demand.grid(now);
+        double cov = 0;
+        for (DemandModel.Cell c : cells) {
+            for (GeoPoint p : points) if (oracle.etaSeconds(p, c.centre(), now) <= coverS) { cov += c.weight(); break; }
+        }
+        return cov;
+    }
+
     public Map<String, Object> lastPlan() { return lastPlan; }
 
     public DemandModel demand() { return demand; }

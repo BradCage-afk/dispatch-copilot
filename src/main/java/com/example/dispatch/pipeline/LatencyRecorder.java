@@ -18,8 +18,12 @@ public final class LatencyRecorder {
     public void clear() { samples.clear(); }
 
     public Map<String, Map<String, Double>> summary() {
+        return summaryOf(List.of("detect", "extract", "geocode", "engine", "total"));
+    }
+
+    public Map<String, Map<String, Double>> summaryOf(List<String> stages) {
         Map<String, Map<String, Double>> out = new LinkedHashMap<>();
-        for (String stage : List.of("detect", "extract", "geocode", "engine", "total")) {
+        for (String stage : stages) {
             List<Long> l = samples.get(stage);
             if (l == null || l.isEmpty()) continue;
             long[] a;
