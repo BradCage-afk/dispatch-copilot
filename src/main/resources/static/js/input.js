@@ -13,6 +13,17 @@ export const SAMPLES = [
   ['Hinglish', 'Hebbal flyover pe truck palat gaya, driver ghayal hai, khoon beh raha hai'],
 ];
 
+/** Plain-language explanations of Web Speech API error codes. */
+const MIC_ERRORS = {
+  'not-allowed': ['Microphone blocked', 'Allow the microphone: click the icon at the left of the address bar, set Microphone to Allow, reload, then try again.'],
+  'service-not-allowed': ['Speech service blocked', 'The browser refused its speech service. In Chrome or Edge this usually means the microphone permission is blocked for this page.'],
+  'audio-capture': ['No microphone found', 'No working microphone was found. Plug one in or pick it in your system sound settings, then try again.'],
+  'network': ['Speech service unreachable', 'Chrome and Edge send audio to their online speech service. It could not be reached: check your internet, and note that Brave and some office networks block it.'],
+  'language-not-supported': ['Language not supported', 'This browser cannot recognise {lang}. Try English, or type the report.'],
+  'no-speech': ['Didn’t hear anything', 'No speech was detected. Check the right microphone is selected and try again.'],
+  'aborted': ['Voice input stopped', 'Recognition was stopped.'],
+};
+
 export class InputPanel {
   constructor({ onPreview, onCommitted }) {
     this.onPreview = onPreview; this.onCommitted = onCommitted;
@@ -104,14 +115,26 @@ export class InputPanel {
   async toggleMic() {
     if (this.rec) { this.rec.stop(); return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { toast('Speech recognition unavailable', 'This browser has no Web Speech API. Type the report instead.', 'warn'); return; }
+    if (!SR) {
+      toast('Voice input not supported here', 'This browser has no speech recognition (Firefox and some others). Use Chrome or Edge, or type the report.', 'warn');
+      return;
+    }
+    if (!window.isSecureContext) {
+      toast('Microphone needs a secure page', 'Open the dashboard as http://localhost:8085 (through the SSH tunnel), not by IP address.', 'warn');
+      return;
+    }
     const rec = new SR();
     rec.lang = this.lang.value;
     rec.interimResults = true;
     rec.continuous = true;
-    let finalText = '';
+    let finalText = '', heard = false, failed = false;
+    const langName = this.lang.selectedOptions[0].textContent;
     this.newSession();
+    let started = false;
+    rec.onstart = () => { started = true; this.interim.textContent = `Listening (${langName})… click the mic again to stop`; };
+    rec.onaudiostart = () => this.startWave();   // open the waveform only once recognition owns the mic
     rec.onresult = (e) => {
+      heard = true;
       let interim = '';
       for (let k = e.resultIndex; k < e.results.length; k++) {
         const r = e.results[k];
@@ -119,22 +142,42 @@ export class InputPanel {
         else interim += r[0].transcript;
       }
       this.box.value = (finalText + interim).trim();
-      this.interim.textContent = interim ? `… ${interim}` : '';
+      this.interim.textContent = interim ? `… ${interim}` : 'Listening…';
       this.partial(this.box.value);
     };
-    rec.onerror = (e) => toast('Microphone', e.error, 'warn');
+    rec.onerror = (e) => {
+      failed = true;
+      const [title, text] = MIC_ERRORS[e.error] || ['Voice input stopped', `The browser reported "${e.error}".`];
+      toast(title, text.replace('{lang}', langName), e.error === 'no-speech' || e.error === 'aborted' ? 'info' : 'error');
+    };
     rec.onend = () => {
       this.rec = null;
       this.mic.classList.remove('rec');
       this.mic.setAttribute('aria-pressed', 'false');
       this.stopWave();
-      if (this.box.value.trim()) this.send();
+      this.interim.textContent = '';
+      if (heard && this.box.value.trim()) this.send();
+      else if (!failed) toast('Didn’t catch anything', 'Nothing was recognised. Check the right microphone is selected and speak a little louder.', 'info');
     };
+    try {
+      rec.start();
+    } catch (err) {
+      toast('Could not start voice input', String(err.message || err), 'error');
+      return;
+    }
+    this.interim.textContent = 'Starting microphone…';
+    // Some browsers (Chromium, Brave, Opera, Vivaldi) expose the API but have no speech service behind it:
+    // recognition then never starts and never errors. Detect that instead of hanging silently.
+    setTimeout(() => {
+      if (started || this.rec !== rec) return;
+      failed = true;
+      try { rec.abort(); } catch { /* already stopped */ }
+      toast('Voice input not available in this browser',
+        'The speech service did not respond. Voice input works in Google Chrome and Microsoft Edge (not Chromium, Brave, Opera or Firefox). Check the microphone permission too, or type the report.', 'error');
+    }, 5000);
     this.rec = rec;
-    rec.start();
     this.mic.classList.add('rec');
     this.mic.setAttribute('aria-pressed', 'true');
-    this.startWave();
   }
 
   async startWave() {
