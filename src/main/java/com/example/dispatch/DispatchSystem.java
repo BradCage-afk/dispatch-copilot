@@ -101,8 +101,7 @@ public final class DispatchSystem implements AutoCloseable {
         this.oracle = new TravelTimeOracle(graph, traffic);
 
         long clock = daos.tx().read(c -> daos.sim().getState(c, "clock")).map(Long::parseLong)
-                .orElseGet(() -> ZonedDateTime.of(LocalDate.now(TrafficModel.IST).atTime(cfg.startHour(), 0),
-                        TrafficModel.IST).toInstant().toEpochMilli());
+                .orElseGet(this::startTime);
         seedUnits(clock);
         if (cfg.seedHistory()) seedHistory(places, clock);
 
@@ -213,7 +212,10 @@ public final class DispatchSystem implements AutoCloseable {
         ticker = null;
     }
 
-    /** Clears live incidents and puts every unit back at its station (keeps places, history and benchmarks). */
+    /**
+     * Clears live incidents, puts every unit back at its station, and restarts the clock at the start time and speed
+     * (keeps places, the seeded history and benchmark results).
+     */
     public void reset() {
         boolean was = ticker != null;
         stopTicker();
@@ -232,11 +234,17 @@ public final class DispatchSystem implements AutoCloseable {
                     st.executeUpdate("DELETE FROM incidents WHERE extractor <> 'history'");
                     st.executeUpdate("DELETE FROM units");
                 }
-                daos.units().insertBatch(c, Fleet.of(cfg.fleet(), engine.now()));
+                daos.units().insertBatch(c, Fleet.of(cfg.fleet(), startTime()));
             });
             restore();
+            engine.restartClock(startTime(), cfg.speed());   // back to the start time and speed, running
         }
         if (was) startTicker();
+    }
+
+    /** Today at the configured start hour (IST): where the simulated clock starts, and where reset returns it. */
+    public long startTime() {
+        return ZonedDateTime.of(LocalDate.now(TrafficModel.IST).atTime(cfg.startHour(), 0), TrafficModel.IST).toInstant().toEpochMilli();
     }
 
     @Override

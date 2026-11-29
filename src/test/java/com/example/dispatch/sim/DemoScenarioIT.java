@@ -67,8 +67,13 @@ class DemoScenarioIT {
             new ScenarioRunner(sys.pipeline).runNow("monsoon");
             for (int t = 0; t < 30; t++) sys.engine.tick(30_000);   // units moving, snapshots and mutual aid exist
             sys.pipeline.process("Fire near Silk Board junction, smoke", "reset-key");
+            sys.engine.setSpeed(55);
+            sys.engine.pause();
             sys.reset();
             assertTrue(sys.engine.openIncidents().isEmpty(), "no open incidents after reset");
+            assertEquals(sys.startTime(), sys.engine.now(), "clock back at the start time");
+            assertEquals(sys.cfg.speed(), sys.engine.speed());
+            assertFalse(sys.engine.paused());
             assertTrue(sys.engine.units().stream().allMatch(u -> u.status == UnitStatus.AVAILABLE && !u.mutualAid));
             assertEquals(12, sys.engine.units().size());
             assertTrue(sys.daos.tx().read(c -> sys.daos.assignments().findOpen(c)).isEmpty());

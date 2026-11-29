@@ -66,3 +66,23 @@ export function announce(text, urgent = false) {
   a.textContent = '';
   setTimeout(() => { a.textContent = text; }, 30);
 }
+
+/**
+ * In-page confirmation (resolves true or false). Unlike window.confirm it cannot be silenced by the browser's
+ * "prevent this page from creating additional dialogs" option. Enter confirms, Esc or a click outside cancels.
+ */
+export function confirmDialog(title, text, okLabel = 'OK') {
+  return new Promise((resolve) => {
+    const done = (v) => { m.remove(); resolve(v); };
+    const ok = el('button', { class: 'btn primary', onclick: () => done(true) }, okLabel);
+    const m = el('div', { class: 'modal', onclick: (e) => { if (e.target === m) done(false); },
+      onkeydown: (e) => { e.stopPropagation(); if (e.key === 'Escape') done(false); if (e.key === 'Enter') { e.preventDefault(); done(true); } } },
+      el('div', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': title, style: 'max-width:440px;display:grid;gap:var(--sp-3)' },
+        el('h2', { style: 'margin:0;font-size:var(--fs-xl)' }, title),
+        el('div', { class: 'muted' }, text),
+        el('div', { style: 'display:flex;justify-content:flex-end;gap:var(--sp-2)' },
+          el('button', { class: 'btn', onclick: () => done(false) }, 'Cancel'), ok)));
+    document.body.append(m);
+    ok.focus();
+  });
+}

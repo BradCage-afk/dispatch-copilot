@@ -634,6 +634,17 @@ public final class SimulationEngine {
     public synchronized long now() { return now; }
     public synchronized void setNow(long t) { now = t; lastRescore = t; lastSnapshot = t; lastClockSave = t; }
 
+    /** Restarts the clock (used by reset, when nothing is open): every periodic job is re-anchored to {@code t}. */
+    public synchronized void restartClock(long t, double speed) {
+        setNow(t);
+        lastReposition = t - cfg.repositionEveryMs();
+        lastStateEvent = t;
+        this.speed = Math.max(0.5, Math.min(120, speed));
+        paused = false;
+        store.saveClock(t);
+        listener.simState(state());
+    }
+
     /**
      * Skips the simulated clock forward to the next {@code hour:minute} (IST), as if the world were frozen during the
      * skip: open incidents, units on the road and on-scene work keep their remaining time, so the skipped hours are

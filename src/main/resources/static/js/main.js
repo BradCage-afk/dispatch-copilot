@@ -1,6 +1,6 @@
 // Live dashboard wiring: state, SSE stream, top bar, stats, filters, undo, alerts, shortcuts, views.
 import { api, post, patch } from './api.js';
-import { el, clock, dur, toast, announce } from './util.js';
+import { el, clock, dur, toast, announce, confirmDialog } from './util.js';
 import { LiveMap, simClock } from './map.js';
 import { QuickReport } from './quick.js';
 import { Queue } from './queue.js';
@@ -326,7 +326,11 @@ $('speed').addEventListener('input', (e) => { $('speed-v').textContent = `${e.ta
 $('speed').addEventListener('change', (e) => post('/api/sim/speed', { speed: +e.target.value }));
 $('pause').addEventListener('click', () => post(`/api/sim/${state.sim?.paused ? 'resume' : 'pause'}`).then(setSim));
 $('reset').addEventListener('click', async () => {
-  if (!confirm('Clear all live incidents and send every unit back to its station?')) return;
+  const ok = await confirmDialog('Reset the simulation?',
+    'This clears every live incident, sends all units back to their stations, and restarts the clock at the start time '
+    + 'and normal speed. The simulated history, benchmark results and your settings are kept.', 'Reset');
+  if (!ok) return;
+  $('reset').disabled = true;
   for (const t of pending.resolves.values()) clearTimeout(t);
   for (const m of pending.moves.values()) clearTimeout(m.timer);
   pending.resolves.clear(); pending.moves.clear();
@@ -335,12 +339,14 @@ $('reset').addEventListener('click', async () => {
   } catch (e) {
     toast('Reset failed', e.message, 'error');
     return;
+  } finally {
+    $('reset').disabled = false;
   }
   map.setSurge(null); $('surge').classList.add('hidden');
   state.resolved = []; renderResolved();
   deselect();
   await refreshAll();
-  toast('Simulation reset', 'Live incidents cleared; every unit is back at its station');
+  toast('Simulation reset', `Incidents cleared, units back at their stations, clock restarted at ${clock(state.sim.now).slice(0, 5)}.`);
 });
 $('run-demo').addEventListener('click', async () => {
   const name = $('scenario').value;
