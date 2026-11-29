@@ -54,7 +54,7 @@ public final class ScenarioRunner {
         return t;
     });
     private final AtomicInteger runs = new AtomicInteger();
-    private volatile ScheduledFuture<?> last;
+    private final java.util.List<ScheduledFuture<?>> pending = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public ScenarioRunner(MessagePipeline pipeline) { this.pipeline = pipeline; }
 
@@ -68,15 +68,23 @@ public final class ScenarioRunner {
         for (Step step : s.steps()) {
             at += step.delayMs();
             String key = "scenario-" + name + "-" + run + "-" + (k++);
-            last = exec.schedule(() -> {
+            pending.add(exec.schedule(() -> {
                 try {
                     pipeline.process(step.text(), key);
                 } catch (RuntimeException e) {
                     onError.accept(e.getMessage());
                 }
-            }, at, TimeUnit.MILLISECONDS);
+            }, at, TimeUnit.MILLISECONDS));
         }
         return at;
+    }
+
+    /** Cancels calls of running scenarios that have not been delivered yet (used by reset). */
+    public int cancelAll() {
+        int n = 0;
+        for (ScheduledFuture<?> f : pending) if (f.cancel(false)) n++;
+        pending.clear();
+        return n;
     }
 
     /** Runs every step immediately on the caller's thread (used by tests). */

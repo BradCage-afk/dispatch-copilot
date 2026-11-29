@@ -184,7 +184,7 @@ public class ApiController {
         switch (action) {
             case "pause" -> sys.engine.pause();
             case "resume" -> sys.engine.resume();
-            case "reset" -> { sys.reset(); sse.publish("sim.reset", Map.of()); }
+            case "reset" -> { scenarios.cancelAll(); sys.reset(); sse.publish("sim.reset", Map.of()); }
             default -> throw new ApiException(HttpStatus.NOT_FOUND, "unknown action " + action);
         }
         return Dtos.state(sys.engine.state());
