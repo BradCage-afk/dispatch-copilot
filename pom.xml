@@ -78,6 +78,11 @@
         <configuration>
           <argLine>-Xmx1g -Dfile.encoding=UTF-8</argLine>
           <redirectTestOutputToFile>true</redirectTestOutputToFile>
+          <!-- Run the *IT integration tests (H2, no network) as part of mvn test as well. -->
+          <includes>
+            <include>**/*Test.java</include>
+            <include>**/*IT.java</include>
+          </includes>
         </configuration>
       </plugin>
       <plugin>

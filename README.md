@@ -35,7 +35,7 @@ SSE and configuration only, vanilla JS + Leaflet, and a scikit-learn model expor
 Requirements: JDK 21 and Maven 3.9 (or the bundled `./mvnw`). No API keys, no database server and no internet needed.
 
 ```bash
-mvn test                 # 346 tests: unit, DAO (H2), concurrency, pipeline, boot-and-demo
+mvn test                 # 351 tests: unit, DAO (H2), concurrency, pipeline, boot-and-demo, reset
 mvn spring-boot:run      # dashboard at http://localhost:8080
 ```
 
