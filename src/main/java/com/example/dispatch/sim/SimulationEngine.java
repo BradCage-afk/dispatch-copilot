@@ -633,6 +633,37 @@ public final class SimulationEngine {
     public synchronized boolean paused() { return paused; }
     public synchronized long now() { return now; }
     public synchronized void setNow(long t) { now = t; lastRescore = t; lastSnapshot = t; lastClockSave = t; }
+
+    /**
+     * Skips the simulated clock forward to the next {@code hour:minute} (IST), as if the world were frozen during the
+     * skip: open incidents, units on the road and on-scene work keep their remaining time, so the skipped hours are
+     * never counted as waiting or response time. Only the time of day (and therefore traffic) changes.
+     */
+    public synchronized long jumpTo(int hour, int minute) {
+        var zone = com.example.dispatch.geo.TrafficModel.IST;
+        var cur = java.time.Instant.ofEpochMilli(now).atZone(zone);
+        var target = cur.withHour(hour).withMinute(minute).withSecond(0).withNano(0);
+        if (!target.isAfter(cur)) target = target.plusDays(1);
+        long t = target.toInstant().toEpochMilli();
+        long dt = t - now;
+        for (Incident i : open.values()) {
+            i.createdAt += dt;
+            if (i.assignedAt != null) i.assignedAt += dt;
+            if (i.firstArrivalAt != null) i.firstArrivalAt += dt;
+            store.updateIncident(i, null, null, t);
+        }
+        legs.replaceAll((id, l) -> new Leg(l.route(), l.startAt() + dt, l.durationMs(), l.incidentId(), l.purpose()));
+        sceneUntil.replaceAll((id, until) -> until + dt);
+        mutualAidAt.replaceAll((u, at) -> at + dt);
+        for (Unit u : units.values()) { u.statusSince += dt; u.updatedAt += dt; }
+        setNow(t);
+        lastReposition = t - cfg.repositionEveryMs();   // re-plan standby posts for the new time of day
+        for (Unit u : units.values()) { Leg l = legs.get(u.id); if (l != null) listener.unitUpdated(u, l.route()); }
+        for (Incident i : open.values()) listener.incidentUpdated(i);
+        store.saveClock(now);
+        listener.simState(state());
+        return dt;
+    }
     public synchronized void setStrategy(AssignmentStrategy s) { strategy = s; }
     public synchronized AssignmentStrategy strategy() { return strategy; }
     public synchronized SurgeCluster activeSurge() { return activeSurge; }

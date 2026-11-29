@@ -35,7 +35,7 @@ SSE and configuration only, vanilla JS + Leaflet, and a scikit-learn model expor
 Requirements: JDK 21 and Maven 3.9 (or the bundled `./mvnw`). No API keys, no database server and no internet needed.
 
 ```bash
-mvn test                 # 351 tests: unit, DAO (H2), concurrency, pipeline, boot-and-demo, reset
+mvn test                 # 352 tests: unit, DAO (H2), concurrency, pipeline, boot-and-demo, reset
 mvn spring-boot:run      # dashboard at http://localhost:8080
 ```
 
@@ -49,6 +49,14 @@ are dispatched along roads and incidents resolve. Data lives in `./data/dispatch
 | `./explain.sh [rows]` | `EXPLAIN` and timing of the queue query before and after its index |
 | `./correction-eval.sh` | Offline evaluation of the correction-aware geocoder re-ranker |
 | `ml/train.sh` | Regenerate the synthetic dataset and retrain the models (Python) |
+
+**Using the dashboard.** A "How to use" guide with the safety disclaimer opens on the first visit (later from **?**
+or the footer). Lodge an emergency with **Report emergency** (or **N**, or right-click the map), or type or speak a
+call. Other conveniences: queue filters (critical, unassigned, type), live ETA countdowns, a recently-resolved list,
+Undo for 5 seconds after dragging a pin or resolving, click-to-follow units with a unit filter, Fit all / Routes /
+Circles map toggles, optional sound alerts for critical calls (the tab title also counts them), a **Jump to** control
+that skips the clock to rush hour or night without counting the skipped time as waiting, a light theme, a **History**
+tab with filters and CSV export, and settings remembered in the browser.
 
 The scripts run against the packaged jar (`mvn -DskipTests package` builds it).
 

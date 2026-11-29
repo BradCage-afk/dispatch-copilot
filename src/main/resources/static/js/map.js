@@ -57,6 +57,7 @@ export class LiveMap {
     if (!navigator.onLine) this.offlineBasemap();
     if (onContext) this.map.on('contextmenu', (e) => { e.originalEvent.preventDefault(); onContext(e.latlng); });
     this.map.on('click', (e) => { if (this.picking) { const cb = this.picking; this.stopPick(); cb(e.latlng); } });
+    this.map.on('dragstart', () => { if (this.following) this.unfollow(); });
     this.loop();
   }
 
@@ -72,6 +73,11 @@ export class LiveMap {
   loop() {
     const frame = () => {
       const now = simClock.now();
+      if (this.following && performance.now() - (this.lastFollow || 0) > 300) {
+        const m = this.units.get(this.following);
+        if (m) this.map.panTo(m.getLatLng(), { animate: true, duration: 0.3 });
+        this.lastFollow = performance.now();
+      }
       for (const [id, t] of this.tracks) {
         const m = this.units.get(id);
         if (!m) continue;
@@ -94,9 +100,10 @@ export class LiveMap {
     let pin = this.pins.get(i.id);
     const ll = [i.lat, i.lon];
     if (!pin) {
-      pin = L.marker(ll, { icon, draggable: !!this.onDrag, keyboard: true, title: `#${i.id} ${i.type}`, zIndexOffset: 500 }).addTo(this.map);
+      pin = L.marker(ll, { icon, draggable: !!this.onDrag, keyboard: true, title: `#${i.id} ${i.type}`, zIndexOffset: 2000 }).addTo(this.map);
       pin.on('click', () => this.onSelect && this.onSelect(i.id));
-      pin.on('dragend', () => { const p = pin.getLatLng(); this.onDrag && this.onDrag(i.id, p.lat, p.lng); });
+      pin.on('dragstart', () => { pin._from = pin.getLatLng(); });
+      pin.on('dragend', () => { const p = pin.getLatLng(); this.onDrag && this.onDrag(i.id, p.lat, p.lng, pin._from); });
       this.pins.set(i.id, pin);
     } else {
       if (pin._prio !== i.priorityLabel || pin._sel !== sel) pin.setIcon(icon);
@@ -106,7 +113,7 @@ export class LiveMap {
     pin.bindTooltip(`#${i.id} ${i.type} · ${i.locationName}<br>${PRIO[i.priorityLabel].icon} ${i.priorityLabel} ${Math.round(i.priorityScore)}`, { direction: 'top', offset: [0, -10] });
 
     let c = this.circles.get(i.id);
-    const opts = { radius: i.uncertaintyM, color, weight: 1, opacity: 0.6, dashArray: '4 4', fillOpacity: 0.07, interactive: false };
+    const opts = { radius: i.uncertaintyM, color, weight: 1, opacity: 0.6, dashArray: '4 4', fillOpacity: 0.07, interactive: false, className: 'uncert' };
     if (!c) { c = L.circle(ll, opts).addTo(this.map); this.circles.set(i.id, c); }
     else { c.setLatLng(ll); c.setRadius(i.uncertaintyM); c.setStyle(opts); }
   }
@@ -176,7 +183,7 @@ export class LiveMap {
     if (!pts || pts.length < 2) return;
     const color = cssVar(returning ? '--unit-returning' : reposition ? '--unit-available' : '--accent');
     const line = L.polyline(pts, { color, weight: returning || reposition ? 2 : 3, opacity: 0.85,
-      dashArray: returning ? '6 6' : null, interactive: false }).addTo(this.map);
+      dashArray: returning ? '6 6' : null, interactive: false, className: 'route-line' }).addTo(this.map);
     const path = line.getElement && line.getElement();
     if (path && !returning && !reducedMotion()) {           // draw-on animation
       const len = path.getTotalLength();
@@ -190,6 +197,44 @@ export class LiveMap {
   }
 
   clearRoute(unitId) { this.routes.get(unitId)?.remove(); this.routes.delete(unitId); }
+
+  /** Keeps a unit centred until the map is dragged or another unit is chosen. */
+  follow(id, onEnd) {
+    this.following = id;
+    this.onFollowEnd = onEnd;
+    const m = this.units.get(id);
+    if (m) this.map.flyTo(m.getLatLng(), Math.max(this.map.getZoom(), 14), { duration: 0.6 });
+  }
+
+  unfollow() {
+    const id = this.following;
+    this.following = null;
+    if (id && this.onFollowEnd) this.onFollowEnd(id);
+  }
+
+  /** Zooms to show every open incident (or the whole city when there are none). */
+  fitAll() {
+    const pts = [...this.pins.values()].map(p => p.getLatLng());
+    if (!pts.length) { this.map.flyTo(CENTER, 12, { duration: 0.6 }); return; }
+    if (pts.length === 1) { this.map.flyTo(pts[0], 14, { duration: 0.6 }); return; }
+    this.map.flyToBounds(L.latLngBounds(pts).pad(0.25), { duration: 0.6, maxZoom: 15 });
+  }
+
+  /** Shows or hides route lines and uncertainty circles (CSS classes on the map container). */
+  setLayers({ routes, circles }) {
+    const c = this.map.getContainer();
+    if (routes != null) c.classList.toggle('hide-routes', !routes);
+    if (circles != null) c.classList.toggle('hide-circles', !circles);
+  }
+
+  /** After a theme change: forget cached icons so the next setIncident/setUnit redraws with new colors. */
+  restyle(incidents, units) {
+    for (const p of this.pins.values()) p._prio = null;
+    for (const m of this.units.values()) m._status = null;
+    incidents.forEach(i => this.setIncident(i));
+    units.forEach(u => this.setUnit(u));
+    if (this.basemap) this.basemap.setStyle({ color: cssVar('--basemap-road') });
+  }
 
   focusUnit(id) { const m = this.units.get(id); if (m) this.map.flyTo(m.getLatLng(), Math.max(this.map.getZoom(), 13), { duration: 0.6 }); }
 

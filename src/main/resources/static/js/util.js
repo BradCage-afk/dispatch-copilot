@@ -45,12 +45,21 @@ export function cssVar(name) { return getComputedStyle(document.documentElement)
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let toastBox;
-export function toast(title, text = '', level = 'info') {
+/**
+ * Shows a toast. Options: {action: {label, onClick}, duration}. Returns {close()}.
+ * With an action the toast stays for the whole duration and the button runs once.
+ */
+export function toast(title, text = '', level = 'info', opts = {}) {
   toastBox ||= document.getElementById('toasts');
   const c = level === 'error' ? 'var(--prio-critical)' : level === 'warn' ? 'var(--prio-high)' : 'var(--accent)';
-  const t = el('div', { class: 'toast', style: `--c:${c}` }, el('b', { text: title }), text);
+  const t = el('div', { class: 'toast', style: `--c:${c}`, role: 'status' }, el('b', { text: title }), text);
+  const close = () => t.remove();
+  if (opts.action) {
+    t.append(el('div', { class: 'toast-actions' }, el('button', { class: 'btn small', onclick: () => { close(); opts.action.onClick(); } }, opts.action.label)));
+  }
   toastBox.append(t);
-  setTimeout(() => t.remove(), 5000);
+  setTimeout(close, opts.duration || 5000);
+  return { close };
 }
 export function announce(text, urgent = false) {
   const a = document.getElementById(urgent ? 'announcer-urgent' : 'announcer');

@@ -60,6 +60,8 @@ public class ApiController {
 
     public record SpeedRequest(@Min(1) @Max(120) double speed) {}
 
+    public record JumpRequest(@Min(0) @Max(23) int hour, @Min(0) @Max(59) int minute) {}
+
     // ------------------------------------------------------------------ messages
 
     @PostMapping("/messages")
@@ -196,6 +198,15 @@ public class ApiController {
         return Dtos.state(sys.engine.state());
     }
 
+    /** Skips the simulated clock forward to the next given time of day (e.g. to demo rush-hour traffic). */
+    @PostMapping("/sim/time")
+    public Map<String, Object> jump(@Valid @RequestBody JumpRequest req) {
+        long skipped = sys.engine.jumpTo(req.hour(), req.minute());
+        Map<String, Object> m = new LinkedHashMap<>(Dtos.state(sys.engine.state()));
+        m.put("skippedMs", skipped);
+        return m;
+    }
+
     @GetMapping("/scenarios")
     public List<Map<String, Object>> scenarios() {
         return ScenarioRunner.SCENARIOS.values().stream().map(s -> Map.<String, Object>of("name", s.name(),
@@ -217,9 +228,52 @@ public class ApiController {
                                              @RequestParam(required = false) Long from,
                                              @RequestParam(required = false) Long to,
                                              @RequestParam(defaultValue = "0") int page,
-                                             @RequestParam(defaultValue = "25") int size) {
-        Page<Incident> p = sys.daos.tx().read(c -> sys.daos.incidents().history(c, new HistoryFilter(type, status, from, to, page, size)));
+                                             @RequestParam(defaultValue = "25") int size,
+                                             @RequestParam(defaultValue = "false") boolean liveOnly) {
+        Page<Incident> p = sys.daos.tx().read(c -> sys.daos.incidents().history(c, new HistoryFilter(type, status, from, to, page, size, liveOnly)));
         return new Page<>(p.items().stream().map(i -> Dtos.incident(i, null)).toList(), p.page(), p.size(), p.total());
+    }
+
+    /** The same filters as /history, as a CSV download (up to 5,000 rows, newest first). */
+    @GetMapping(value = "/history.csv", produces = "text/csv")
+    public org.springframework.http.ResponseEntity<String> historyCsv(@RequestParam(required = false) IncidentType type,
+                                                                      @RequestParam(required = false) IncidentStatus status,
+                                                                      @RequestParam(required = false) Long from,
+                                                                      @RequestParam(required = false) Long to,
+                                                                      @RequestParam(defaultValue = "false") boolean liveOnly) {
+        StringBuilder sb = new StringBuilder("id,created_ist,type,severity,people,priority_score,priority_label,status,"
+                + "location,lat,lon,language,extractor,reports,response_min,resolved_ist,summary\n");
+        java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+                .withZone(com.example.dispatch.geo.TrafficModel.IST);
+        int page = 0, rows = 0;
+        while (rows < 5000) {
+            int p = page++;
+            Page<Incident> pg = sys.daos.tx().read(c -> sys.daos.incidents().history(c, new HistoryFilter(type, status, from, to, p, 200, liveOnly)));
+            for (Incident i : pg.items()) {
+                sb.append(i.id).append(',').append(f.format(java.time.Instant.ofEpochMilli(i.createdAt))).append(',')
+                        .append(i.type).append(',').append(i.severity).append(',').append(i.people).append(',')
+                        .append(String.format(java.util.Locale.ROOT, "%.1f", i.priorityScore)).append(',').append(i.priorityLabel).append(',')
+                        .append(i.status).append(',').append(csv(i.locationName)).append(',')
+                        .append(String.format(java.util.Locale.ROOT, "%.5f,%.5f", i.point.lat(), i.point.lon())).append(',')
+                        .append(csv(i.language)).append(',').append(i.extractor).append(',').append(i.reportCount).append(',')
+                        .append(i.firstArrivalAt == null ? "" : String.format(java.util.Locale.ROOT, "%.1f", (i.firstArrivalAt - i.createdAt) / 60000.0)).append(',')
+                        .append(i.resolvedAt == null ? "" : f.format(java.time.Instant.ofEpochMilli(i.resolvedAt))).append(',')
+                        .append(csv(i.summary)).append('\n');
+                rows++;
+            }
+            if (pg.items().size() < 200) break;
+        }
+        return org.springframework.http.ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"incident-history.csv\"")
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=utf-8"))
+                .body(sb.toString());
+    }
+
+    /** CSV-escapes a value; a leading = + - @ is prefixed with ' so spreadsheets never evaluate it as a formula. */
+    static String csv(String v) {
+        if (v == null) return "";
+        String s = v.matches("^[=+\\-@].*") ? "'" + v : v;
+        return "\"" + s.replace("\"", "\"\"") + "\"";
     }
 
     @GetMapping("/analytics/summary")

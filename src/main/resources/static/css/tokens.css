@@ -96,6 +96,49 @@
   --dur-pulse: 1.6s;
 }
 
+/* Light theme (toggle in the top bar). Same roles, stepped for a white surface. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --surface-2: #f4f6f9;
+  --surface-3: #e7ecf2;
+  --border: #d8dee6;
+  --border-strong: #b9c3cf;
+  --text: #17212e;
+  --text-muted: #4f5d6f;
+  --text-faint: #7f8b9a;
+  --on-color: #ffffff;
+  --accent: #0a6fc2;
+  --accent-soft: rgba(10, 111, 194, 0.12);
+  --scrim: rgba(23, 33, 46, 0.45);
+  --prio-critical: #d0263b;
+  --prio-high: #c5600a;
+  --prio-medium: #9a7300;
+  --prio-low: #23824a;
+  --prio-critical-soft: rgba(208, 38, 59, 0.1);
+  --unit-available: #1b8a5c;
+  --unit-enroute: #0a6fc2;
+  --unit-onscene: #7e3bb8;
+  --unit-returning: #66768a;
+  --unit-unavailable: #8a96a5;
+  --conf-high: #34465b;
+  --conf-med: #5f6f83;
+  --conf-low: #c4ccd6;
+  /* light steps of the same categorical hues (validated on #ffffff; contrast relieved by direct labels + table) */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --grid: #e3e8ee;
+  --heat-0: rgba(10, 111, 194, 0);
+  --heat-1: rgba(10, 111, 194, 0.45);
+  --basemap-road: #c3ccd8;
+  --shadow-1: 0 1px 2px rgba(15, 25, 40, 0.12);
+  --shadow-2: 0 8px 24px rgba(15, 25, 40, 0.16);
+  --pin-shadow: 0 1px 2px rgba(15, 25, 40, 0.35);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-fast: 0ms;

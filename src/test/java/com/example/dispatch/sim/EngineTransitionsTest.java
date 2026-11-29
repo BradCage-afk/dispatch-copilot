@@ -94,6 +94,21 @@ class EngineTransitionsTest {
         assertFalse(e.assignedUnits(id).isEmpty());
     }
 
+    @Test void timeJumpFreezesOpenWorkInsteadOfAgingIt() {
+        SimulationEngine e = engine(Fleet.seed(T0), plain(), EngineListener.NONE);
+        long id = e.submit(TestData.incident(IncidentType.MEDICAL, 3, 12.9352, 77.6245), "x").incident().id;
+        e.tick(5_000);
+        String unit = e.assignedUnits(id).get(0);
+        long remainingBefore = e.arrivalOf(unit) - e.now();
+        long waitedBefore = e.now() - e.openIncident(id).orElseThrow().createdAt;
+        long skipped = e.jumpTo(3, 0);
+        assertTrue(skipped > 0);
+        assertEquals(remainingBefore, e.arrivalOf(unit) - e.now(), "unit still has the same distance to go");
+        assertEquals(waitedBefore, e.now() - e.openIncident(id).orElseThrow().createdAt, "skipped hours are not waiting time");
+        for (int t = 0; t < 2000 && e.openIncident(id).isPresent(); t++) e.tick(5_000);
+        assertTrue(e.openIncident(id).isEmpty());
+    }
+
     @Test void deterministicWithSeed() {
         long[] a = run(), b = run();
         assertArrayEquals(a, b);

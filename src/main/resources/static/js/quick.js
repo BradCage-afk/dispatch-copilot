@@ -2,6 +2,7 @@
 // severity, people, hazards -> Dispatch. No free text needed; every field is certain, so nothing is extracted.
 import { api, post } from './api.js';
 import { el, toast } from './util.js';
+import { prefs } from './prefs.js';
 
 const ICONS = {   // simple line icons (stroke = currentColor)
   ACCIDENT: '<path d="M3 15h18l-2-5-3-1H8l-3 1-2 5z"/><circle cx="7" cy="16.5" r="1.8"/><circle cx="17" cy="16.5" r="1.8"/><path d="M14 3l1 3M18 4l-2 2.5M10 4l2 2.5"/>',
@@ -24,14 +25,16 @@ const DEFAULTS = {
 };
 
 export class QuickReport {
-  constructor(map, { onCreated }) {
+  constructor(map, { onCreated, openIncidents, onOpenExisting }) {
     this.map = map;
     this.onCreated = onCreated;
+    this.openIncidents = openIncidents || (() => []);
+    this.onOpenExisting = onOpenExisting;
     this.places = null;
     this.reset();
   }
 
-  reset(type = 'ACCIDENT') {
+  reset(type = prefs.get('quickType') || 'ACCIDENT') {
     this.s = { type, severity: DEFAULTS[type].severity, people: 1, hazards: new Set(DEFAULTS[type].hazards),
       vulnerable: new Set(), lat: null, lon: null, place: null, label: null, note: '' };
   }
@@ -87,7 +90,7 @@ export class QuickReport {
       el('div', { class: 'qr-row' }, el('span', { class: 'label' }, '1 · What happened'),
         el('div', { class: 'qr-types' }, TYPES.map(t => el('button', {
           class: 'qr-type', 'aria-pressed': String(s.type === t),
-          onclick: () => { const keep = { lat: s.lat, lon: s.lon, place: s.place, label: s.label, people: s.people, note: s.note }; this.reset(t); Object.assign(this.s, keep); this.render(); },
+          onclick: () => { const keep = { lat: s.lat, lon: s.lon, place: s.place, label: s.label, people: s.people, note: s.note }; prefs.set('quickType', t); this.reset(t); Object.assign(this.s, keep); this.render(); },
         }, svg(ICONS[t]), t)))),
       el('div', { class: 'qr-row' }, el('span', { class: 'label' }, '2 · Where'),
         el('div', { class: 'qr-where' }, search,
@@ -107,6 +110,7 @@ export class QuickReport {
             VULNERABLE.map(([k, l]) => chip(l, s.vulnerable.has(k), () => toggle(s.vulnerable, k), '--accent'))))),
       el('div', { class: 'qr-row' }, el('span', { class: 'label' }, 'Note (optional)'),
         el('input', { type: 'text', value: s.note, maxlength: 500, placeholder: 'e.g. white car, driver stuck, near the bus stop', oninput: (e) => { s.note = e.target.value; } })),
+      this.duplicateWarning(),
       el('div', { class: 'qr-summary' }, summary(s)),
       el('div', { class: 'qr-actions' },
         el('button', { class: 'btn', onclick: () => this.close() }, 'Cancel'),
@@ -123,6 +127,32 @@ export class QuickReport {
     if (!this.modal) document.body.append(modal);
     this.modal = modal;
     if (!s.label || hadFocusOnSearch) search.focus();
+  }
+
+  /** Where the report will land on the map. */
+  point() {
+    const s = this.s;
+    if (s.lat != null) return [s.lat, s.lon];
+    const p = (this.places || []).find(x => x.id === s.place);
+    return p ? [p.lat, p.lon] : null;
+  }
+
+  /** The server merges reports about the same event; say so before submitting, and offer to open that incident. */
+  duplicateWarning() {
+    const at = this.point();
+    if (!at) return null;
+    const here = L.latLng(at);
+    const compatible = (a, b) => a === b || a === 'OTHER' || b === 'OTHER'
+      || [['ACCIDENT', 'MEDICAL'], ['RESCUE', 'FIRE'], ['RESCUE', 'MEDICAL']].some(([x, y]) => (a === x && b === y) || (a === y && b === x));
+    const near = this.openIncidents()
+      .map(i => ({ i, d: here.distanceTo([i.lat, i.lon]) }))
+      .filter(x => x.d <= 300 && compatible(x.i.type, this.s.type))
+      .sort((a, b) => a.d - b.d)[0];
+    if (!near) return null;
+    return el('div', { class: 'qr-dup', role: 'alert' },
+      el('span', {}, `#${near.i.id} ${near.i.type.toLowerCase()} is already open ${Math.round(near.d)} m away. `
+        + 'Dispatching will add this report to it rather than create a new incident.'),
+      el('button', { class: 'btn small', onclick: () => { this.close(); this.onOpenExisting && this.onOpenExisting(near.i.id); } }, `Open #${near.i.id} instead`));
   }
 
   suggest(q, box) {

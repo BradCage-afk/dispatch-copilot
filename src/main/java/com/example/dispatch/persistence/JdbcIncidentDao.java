@@ -216,6 +216,7 @@ public final class JdbcIncidentDao implements IncidentDao {
         if (f.status() != null) { where.append(" AND status = ?"); params.add(f.status().name()); }
         if (f.from() != null) { where.append(" AND created_at >= ?"); params.add(f.from()); }
         if (f.to() != null) { where.append(" AND created_at < ?"); params.add(f.to()); }
+        if (f.liveOnly()) { where.append(" AND extractor <> ?"); params.add("history"); }
 
         long total;
         try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM incidents" + where)) {

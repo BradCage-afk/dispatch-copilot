@@ -5,7 +5,9 @@ import { el, PRIO, TYPE_ICON, confChip, clock, dur, prioBadge, toast } from './u
 const TYPES = ['FIRE', 'MEDICAL', 'ACCIDENT', 'CRIME', 'RESCUE', 'OTHER'];
 
 export class Detail {
-  constructor(root, { onChanged }) { this.root = root; this.onChanged = onChanged; this.id = null; }
+  constructor(root, { onChanged, onResolve, onClose }) {
+    this.root = root; this.onChanged = onChanged; this.onResolve = onResolve; this.onClose = onClose; this.id = null;
+  }
 
   async show(id) {
     this.id = id;
@@ -49,6 +51,7 @@ export class Detail {
 
     this.root.replaceChildren(el('div', { class: 'detail' },
       el('h2', {}, el('span', { class: 'mono' }, `#${d.id}`), prioBadge(d), el('span', { class: 'chip' }, d.status.replaceAll('_', ' ')),
+        el('button', { class: 'btn small close-detail', title: 'Close (Esc)', 'aria-label': 'Close details', onclick: () => this.onClose && this.onClose() }, '✕'),
         d.surgeCluster ? el('span', { class: 'chip surge' }, `SURGE ${d.surgeCluster}`) : null),
       el('div', {}, d.summary),
       el('section', {}, el('span', { class: 'label' }, `Original message · ${d.language} · extractor: ${d.extractor}`),
@@ -69,7 +72,7 @@ export class Detail {
           el('button', { class: 'btn small primary', onclick: () => this.act(() => post(`/api/incidents/${d.id}/approve`)) }, 'Approve dispatch')) : null),
       d.status !== 'RESOLVED' ? el('section', {}, el('span', { class: 'label' }, 'Operator'),
         el('div', { class: 'actions' },
-          el('button', { class: 'btn small', onclick: () => this.act(() => post(`/api/incidents/${d.id}/resolve`)) }, 'Resolve (r)'),
+          el('button', { class: 'btn small', onclick: () => this.onResolve && this.onResolve(d.id) }, 'Resolve (r)'),
           this.select('Type', TYPES, d.type, v => this.act(() => patch(`/api/incidents/${d.id}`, { type: v }))),
           this.select('Severity', ['1', '2', '3', '4', '5'], String(d.severity), v => this.act(() => patch(`/api/incidents/${d.id}`, { severity: +v })))),
         el('div', { class: 'faint', style: 'margin-top:var(--sp-2)' }, 'Drag the pin on the map to correct the location. Corrections are logged and teach the geocoder.')) : null,

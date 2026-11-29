@@ -1,6 +1,7 @@
 // Input panel: typed or spoken reports, waveform, streaming (partial) extraction preview, samples, scenarios.
 import { api, post } from './api.js';
 import { el, confChip, PRIO, TYPE_ICON, toast } from './util.js';
+import { prefs } from './prefs.js';
 
 export const SAMPLES = [
   ['EN', 'Fire in a 3 storey building near Silk Board junction, people trapped on the top floor'],
@@ -33,6 +34,8 @@ export class InputPanel {
     this.wave = document.getElementById('wave');
     this.mic = document.getElementById('mic');
     this.lang = document.getElementById('lang');
+    this.lang.value = prefs.get('lang');
+    this.lang.addEventListener('change', () => prefs.set('lang', this.lang.value));
     this.session = null;
     this.partialTimer = null;
     this.lastPartial = '';
@@ -44,10 +47,19 @@ export class InputPanel {
     this.mic.addEventListener('click', () => this.toggleMic());
 
     const chips = document.getElementById('samples');
-    chips.append(el('span', { class: 'label', style: 'align-self:center;margin-right:var(--sp-2)' }, 'Samples'));
+    const list = el('span', { class: 'sample-list' });
     for (const [tag, text] of SAMPLES) {
-      chips.append(el('button', { class: 'sample', title: text, onclick: () => { this.box.value = text; this.partial(text); this.box.focus(); } }, `${tag} · ${text}`));
+      list.append(el('button', { class: 'sample', title: text, onclick: () => { this.box.value = text; this.partial(text); this.box.focus(); } }, `${tag} · ${text}`));
     }
+    const toggle = el('button', { class: 'btn small', 'aria-expanded': 'false', onclick: () => setOpen(!prefs.get('samplesOpen')) });
+    const setOpen = (open) => {
+      prefs.set('samplesOpen', open);
+      list.classList.toggle('hidden', !open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? 'Samples ▴' : 'Samples ▾';
+    };
+    chips.append(toggle, list);
+    setOpen(prefs.get('samplesOpen'));
     this.drawIdle();
   }
 

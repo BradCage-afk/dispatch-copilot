@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
+  <script>try { const t = JSON.parse(localStorage.getItem('dispatch.prefs.v1') || '{}').theme; if (t === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 </head>
 <body>
 <header class="topbar">
@@ -18,17 +19,29 @@
     <button class="tab" role="tab" aria-selected="false" data-view="benchmark">Benchmark</button>
     <button class="tab" role="tab" aria-selected="false" data-view="models">Models</button>
     <button class="tab" role="tab" aria-selected="false" data-view="replay">Replay</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="history">History</button>
   </nav>
   <span class="spacer"></span>
   <span class="clock mono" id="clock" aria-label="Simulated time">--:--:--</span>
   <span class="traffic" id="traffic">-</span>
+  <div class="topctl">
+    <select id="jump" class="jump" aria-label="Skip the simulated clock to a time of day" title="Skip the simulated clock forward">
+      <option value="">Jump to…</option>
+      <option value="8:30">Morning rush (08:30)</option>
+      <option value="13:00">Midday (13:00)</option>
+      <option value="18:00">Evening rush (18:00)</option>
+      <option value="23:00">Night (23:00)</option>
+    </select>
+    <button class="btn small toggle" id="sound" aria-pressed="false" title="Beep when a critical incident arrives">Alerts off</button>
+    <button class="btn small" id="theme" title="Switch light or dark theme">Light</button>
+  </div>
   <div class="simctl">
     <label class="label" for="speed">Speed</label>
     <input type="range" id="speed" min="1" max="60" step="1" value="20" aria-label="Simulation speed">
     <span class="mono" id="speed-v">20x</span>
     <button class="btn small" id="pause" title="Pause or resume (Space)">Pause</button>
     <button class="btn small" id="reset" title="Clear live incidents and send units home">Reset</button>
-    <button class="btn small" id="help" title="Keyboard shortcuts (?)">?</button>
+    <button class="btn small" id="help" title="How to use and keyboard shortcuts (?)">?</button>
   </div>
 </header>
 
@@ -45,13 +58,25 @@
   <div class="live-view">
     <section class="panel queue" id="queue-panel" aria-label="Incident queue">
       <header><span class="label">Queue · by priority</span><span class="spacer"></span><span class="chip" id="queue-count">0</span></header>
+      <div class="filters" aria-label="Queue filters">
+        <button class="btn small toggle" id="f-critical" aria-pressed="false">Critical only</button>
+        <button class="btn small toggle" id="f-unassigned" aria-pressed="false">Unassigned</button>
+        <select id="f-type" aria-label="Filter by type">
+          <option value="">All types</option><option>FIRE</option><option>MEDICAL</option><option>ACCIDENT</option>
+          <option>CRIME</option><option>RESCUE</option><option>OTHER</option>
+        </select>
+      </div>
       <div class="scroll" id="queue" role="listbox" aria-label="Open incidents"></div>
+      <details class="resolved" id="resolved-box"><summary class="label">Recently resolved (<span id="resolved-count">0</span>)</summary><div id="resolved"></div></details>
     </section>
     <div class="map-wrap">
       <div id="map" aria-label="Map of Bengaluru"></div>
       <div class="map-toggles">
         <button class="btn small mobile-only" id="toggle-queue">Queue</button>
-        <button class="btn small" id="toggle-heat" aria-pressed="false">Coverage heatmap</button>
+        <button class="btn small" id="fit-all" title="Zoom to show every open incident">Fit all</button>
+        <button class="btn small toggle" id="toggle-routes" aria-pressed="true" title="Show or hide unit routes">Routes</button>
+        <button class="btn small toggle" id="toggle-circles" aria-pressed="true" title="Show or hide location uncertainty circles">Circles</button>
+        <button class="btn small toggle" id="toggle-heat" aria-pressed="false">Coverage heatmap</button>
         <button class="btn small narrow-only" id="toggle-side">Details</button>
       </div>
       <div class="map-legend" id="legend">
@@ -65,7 +90,12 @@
     <section class="panel side" id="side" aria-label="Incident detail and units">
       <div class="scroll" id="detail"><div class="empty">Select an incident to see why it ranks where it does.</div></div>
       <div class="units panel">
-        <header><span class="label">Units</span><span class="spacer"></span><span class="chip" id="units-count">-</span></header>
+        <header><span class="label">Units</span>
+          <select id="unit-filter" aria-label="Filter units">
+            <option value="all">All</option><option value="AMBULANCE">Ambulances</option><option value="FIRE_ENGINE">Fire engines</option>
+            <option value="POLICE">Police</option><option value="busy">Busy</option><option value="free">Available</option>
+          </select>
+          <span class="spacer"></span><span class="chip" id="units-count">-</span></header>
         <div class="scroll" id="units"></div>
       </div>
     </section>
@@ -74,6 +104,7 @@
 <main class="view hidden" id="view-benchmark"></main>
 <main class="view hidden" id="view-models"></main>
 <main class="view hidden" id="view-replay"></main>
+<main class="view hidden" id="view-history"></main>
 
 <section class="input-panel" id="input-panel" aria-label="New report">
   <button class="mic" id="mic" title="Speak a report (m)" aria-pressed="false" aria-label="Microphone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2z"/></svg></button>
@@ -96,7 +127,7 @@
 <div class="chips" id="samples" aria-label="Sample reports"></div>
 
 <footer>
-  <span>Prototype on simulated data. Supports a human dispatcher; never replaces one.</span>
+  <span>Prototype on simulated data. Not for real emergencies: call 112. <a id="open-guide">How to use</a></span>
   <span class="spacer"></span>
   <span id="health" class="mono"></span>
   <span>Map © OpenStreetMap contributors</span>
