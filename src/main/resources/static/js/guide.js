@@ -5,7 +5,7 @@ import { prefs } from './prefs.js';
 const SHORTCUTS = [['n', 'report an emergency (quick form)'], ['right-click map', 'report an emergency at that spot'],
   ['/', 'focus the message box'], ['Enter', 'send the typed report'], ['j / k', 'next / previous incident'],
   ['r', 'resolve the selected incident (undoable)'], ['Esc', 'close the panel or dialog'], ['Space', 'pause or resume the simulation'],
-  ['m', 'start or stop the microphone'], ['1-5', 'switch tabs'], ['?', 'this guide']];
+  ['m', 'start or stop the microphone'], ['1-6', 'switch tabs'], ['?', 'this guide']];
 
 export function showGuide() {
   document.querySelector('.modal.guide-modal')?.remove();
@@ -36,13 +36,14 @@ export function showGuide() {
           el('li', {}, 'Wrong location? Drag the pin. Done? Press ', el('b', {}, 'Resolve'), '. Both can be undone for 5 seconds.'),
           el('li', {}, 'Click a unit in the units list to follow it on the map; drag the map to stop following.'))),
       el('div', {}, el('h3', {}, 'Try the demo'),
-        el('p', { style: 'margin:0' }, 'Pick a scenario next to Send and press ', el('b', {}, 'Run demo scenario'),
-          '. "Monsoon flooding in Bellandur" shows surge detection. Use ', el('b', {}, 'Jump to'), ' in the top bar to see rush-hour traffic, ',
-          'and ', el('b', {}, 'Reset'), ' to clear everything. The Benchmark, Models, Replay and History tabs show how the system performs and what happened.')),
+        el('p', { style: 'margin:0' }, 'The quickest way in is the ', el('b', {}, 'guided demo'), ' (button below, or Settings). Or pick a scenario next to Send and press ', el('b', {}, 'Run demo scenario'),
+          '. "Monsoon flooding in Bellandur" shows surge detection. Use ', el('b', {}, 'Settings → Jump the clock'), ' to see rush-hour traffic, ',
+          'and ', el('b', {}, 'Reset'), ' to clear everything. The Benchmark, Models, Replay and History tabs show how the system performs and what happened; About summarises the project.')),
       el('details', {}, el('summary', { class: 'label' }, 'Keyboard shortcuts'),
         el('table', {}, SHORTCUTS.map(([k, v]) => el('tr', {}, el('td', {}, el('kbd', {}, k)), el('td', {}, v))))),
       el('div', { class: 'guide-actions' },
         el('label', {}, dontShow, "Don't show this again on start"),
+        el('button', { class: 'btn', onclick: () => { close(); document.dispatchEvent(new CustomEvent('start-tour')); } }, 'Start guided demo'),
         el('button', { class: 'btn primary', onclick: close }, 'Got it'))));
   document.body.append(m);
   m.querySelector('.btn.primary').focus();

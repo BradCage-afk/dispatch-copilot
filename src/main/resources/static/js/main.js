@@ -8,6 +8,7 @@ import { Detail } from './detail.js';
 import { InputPanel, loadScenarios } from './input.js';
 import { prefs } from './prefs.js';
 import { showGuide, maybeShowGuideOnStart } from './guide.js';
+import { Tour } from './tour.js';
 
 const state = { incidents: new Map(), units: new Map(), resolved: [], sim: null, selected: null };
 const pending = { moves: new Map(), resolves: new Map() };     // undoable actions waiting to be committed
@@ -269,7 +270,13 @@ function connect() {
   });
   on('surge.ended', () => { map.setSurge(null); $('surge').classList.add('hidden'); });
   on('coverage.updated', () => { if (prefs.get('heat')) loadHeat(); });
-  on('sim.reset', () => { state.incidents.forEach((_, id) => map.removeIncident(id)); state.incidents.clear(); refreshAll(); });
+  on('sim.reset', () => {
+    state.incidents.forEach((_, id) => map.removeIncident(id));
+    state.incidents.clear();
+    state.resolved = []; renderResolved();
+    map.setSurge(null); $('surge').classList.add('hidden');
+    refreshAll();
+  });
   on('toast', (t) => toast('Scenario', t.text, t.level));
 }
 
@@ -409,6 +416,24 @@ $('theme').addEventListener('click', () => setTheme(prefs.get('theme') === 'ligh
 $('toggle-queue').addEventListener('click', () => $('queue-panel').classList.toggle('open'));
 $('toggle-side').addEventListener('click', () => $('side').classList.toggle('open'));
 $('help').addEventListener('click', showGuide);
+
+// settings menu
+function setMenu(open) {
+  $('settings-panel').classList.toggle('hidden', !open);
+  $('settings-btn').setAttribute('aria-expanded', String(open));
+}
+$('settings-btn').addEventListener('click', (e) => { e.stopPropagation(); setMenu($('settings-panel').classList.contains('hidden')); });
+document.addEventListener('click', (e) => { if (!$('settings-menu').contains(e.target)) setMenu(false); });
+
+// guided demo
+const tour = new Tour({
+  showView: (v) => showView(v), select: (id) => select(id), deselect: () => deselect(),
+  state: () => state, quickOpen: (p) => quick.open(p),
+});
+const startTour = () => { setMenu(false); document.querySelector('.modal')?.remove(); tour.start(); };
+$('start-tour').addEventListener('click', startTour);
+document.addEventListener('start-tour', startTour);
+document.addEventListener('show-view', (e) => showView(e.detail));
 $('open-guide').addEventListener('click', showGuide);
 
 // restore remembered settings
@@ -427,6 +452,7 @@ document.addEventListener('keydown', (e) => {
     if (map.picking) { map.stopPick(); quick.open(); return; }
     const modal = document.querySelector('.modal');
     if (modal) { modal.remove(); return; }
+    if (!$('settings-panel').classList.contains('hidden')) { setMenu(false); return; }
     if (typing) { document.activeElement.blur(); return; }
     if (map.following) { map.unfollow(); return; }
     if (state.selected != null) deselect();
@@ -444,7 +470,8 @@ document.addEventListener('keydown', (e) => {
     case 'm': $('mic').click(); break;
     case 'n': e.preventDefault(); quick.open(); break;
     case '?': showGuide(); break;
-    case '1': case '2': case '3': case '4': case '5': showView(['live', 'benchmark', 'models', 'replay', 'history'][+e.key - 1]); break;
+    case '1': case '2': case '3': case '4': case '5': case '6':
+      showView(['live', 'benchmark', 'models', 'replay', 'history', 'about'][+e.key - 1]); break;
   }
 });
 

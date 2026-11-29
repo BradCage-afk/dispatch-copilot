@@ -50,11 +50,16 @@ are dispatched along roads and incidents resolve. Data lives in `./data/dispatch
 | `./correction-eval.sh` | Offline evaluation of the correction-aware geocoder re-ranker |
 | `ml/train.sh` | Regenerate the synthetic dataset and retrain the models (Python) |
 
+**Presenting it.** The **About** tab is a one-page project overview (problem, how it works, architecture, results
+read live from your own benchmark and model evaluation). **Settings → Start guided demo** (or the button on About or in
+the guide) runs a 9-step tour that drives the app itself: a code-mixed call, the explanation, a flood surge, then the
+benchmark and model results.
+
 **Using the dashboard.** A "How to use" guide with the safety disclaimer opens on the first visit (later from **?**
 or the footer). Lodge an emergency with **Report emergency** (or **N**, or right-click the map), or type or speak a
 call. Other conveniences: queue filters (critical, unassigned, type), live ETA countdowns, a recently-resolved list,
 Undo for 5 seconds after dragging a pin or resolving, click-to-follow units with a unit filter, Fit all / Routes /
-Circles map toggles, optional sound alerts for critical calls (the tab title also counts them), a **Jump to** control
+Circles map toggles, optional sound alerts for critical calls (the tab title also counts them), a **Jump the clock** control (in Settings)
 that skips the clock to rush hour or night without counting the skipped time as waiting, a light theme, a **History**
 tab with filters and CSV export, and settings remembered in the browser.
 

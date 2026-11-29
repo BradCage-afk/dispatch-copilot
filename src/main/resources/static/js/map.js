@@ -155,7 +155,8 @@ export class LiveMap {
       this.tracks.delete(u.id);
       this.moveUnit(u.id, u.lat, u.lon);
     }
-    if (u.route) this.setRoute(u.id, u.route, u.status === 'RETURNING', u.status === 'AVAILABLE');
+    // Routes are drawn for units on a job (and dashed on the way back); standby repositioning is not drawn.
+    if (u.route && u.status !== 'AVAILABLE') this.setRoute(u.id, u.route, u.status === 'RETURNING', false);
     else if (u.status === 'ON_SCENE' || u.status === 'AVAILABLE') this.clearRoute(u.id);
   }
 

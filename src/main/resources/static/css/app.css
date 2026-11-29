@@ -330,5 +330,40 @@ footer a { color: var(--accent); cursor: pointer; text-decoration: underline; }
 .history-filters { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .history-table tr { cursor: pointer; }
 .history-table tbody tr:hover { background: var(--surface-2); }
-@media (max-width: 1100px) { .topctl .jump { display: none; } }
-@media (max-width: 760px) { .topctl { display: none; } }
+/* settings menu */
+.menu { position: relative; }
+.menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-modal); min-width: 230px; display: grid; gap: var(--sp-2);
+  padding: var(--sp-3); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md); box-shadow: var(--shadow-2); }
+.menu-panel hr { border: 0; border-top: 1px solid var(--border); margin: var(--sp-1) 0; width: 100%; }
+.menu-panel select { min-height: 30px; }
+/* guided demo */
+.tour { position: fixed; left: 50%; top: 104px; transform: translateX(-50%); z-index: var(--z-modal); width: min(560px, 94vw);
+  background: var(--surface); border: 1px solid var(--accent); border-radius: var(--r-lg); box-shadow: var(--shadow-2);
+  padding: var(--sp-4); display: grid; gap: var(--sp-2); }
+.tour h3 { margin: 0; font-size: var(--fs-lg); }
+.tour .tour-nav { display: flex; align-items: center; gap: var(--sp-2); }
+.tour-focus { outline: 3px solid var(--accent) !important; outline-offset: 2px; border-radius: var(--r-md); transition: outline-color var(--dur-med); }
+/* about page */
+.about { max-width: 1080px; margin: 0 auto; width: 100%; }
+.about .hero h1 { font-size: var(--fs-2xl); }
+.about .lead { font-size: var(--fs-lg); color: var(--text-muted); max-width: 760px; }
+.about h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-lg); }
+.about ul { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); }
+.flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); }
+.flow-step { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3); position: relative; }
+.flow-step b { display: block; margin-bottom: var(--sp-1); }
+.flow-step .n { font-family: var(--font-mono); color: var(--accent); font-size: var(--fs-xs); }
+.flow-step:not(:last-child)::after { content: "→"; position: absolute; right: -12px; top: 50%; transform: translateY(-50%); color: var(--text-faint); }
+.results { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); }
+.result { background: var(--surface-2); border-radius: var(--r-md); padding: var(--sp-3); display: grid; gap: var(--sp-1); }
+.result .v { font-family: var(--font-mono); font-size: var(--fs-2xl); font-weight: 600; }
+.result .s { font-size: var(--fs-xs); color: var(--text-faint); }
+.stack { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.arch { width: 100%; height: auto; }
+.arch rect { fill: var(--surface-2); stroke: var(--border-strong); }
+.arch .hl rect { stroke: var(--accent); }
+.arch text { fill: var(--text); font: 500 12px var(--font-ui); }
+.arch .sub { fill: var(--text-muted); font-size: 10.5px; }
+.arch path { stroke: var(--text-faint); fill: none; marker-end: url(#arrow); }
+.arch marker path { fill: var(--text-faint); stroke: none; }
+@media (max-width: 900px) { .flow, .results { grid-template-columns: 1fr 1fr; } .flow-step::after { display: none; } }
