@@ -202,28 +202,40 @@ public final class DispatchSystem implements AutoCloseable {
     }
 
     public synchronized void stopTicker() {
-        if (ticker != null) { ticker.shutdownNow(); ticker = null; }
+        if (ticker == null) return;
+        ticker.shutdown();
+        try {
+            if (!ticker.awaitTermination(5, TimeUnit.SECONDS)) ticker.shutdownNow();   // let an in-flight tick finish
+        } catch (InterruptedException e) {
+            ticker.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+        ticker = null;
     }
 
     /** Clears live incidents and puts every unit back at its station (keeps places, history and benchmarks). */
     public void reset() {
         boolean was = ticker != null;
         stopTicker();
-        daos.tx().run(c -> {
-            try (var st = c.createStatement()) {
-                st.executeUpdate("DELETE FROM unit_snapshots");
-                st.executeUpdate("UPDATE units SET incident_id = NULL");
-                st.executeUpdate("DELETE FROM assignments");
-                st.executeUpdate("DELETE FROM incident_events");
-                st.executeUpdate("DELETE FROM priority_factors");
-                st.executeUpdate("DELETE FROM incident_reports");
-                st.executeUpdate("DELETE FROM operator_corrections");
-                st.executeUpdate("DELETE FROM incidents WHERE extractor <> 'history'");
-                st.executeUpdate("DELETE FROM units");
-            }
-            daos.units().insertBatch(c, Fleet.of(cfg.fleet(), engine.now()));
-        });
-        restore();
+        // Hold the engine lock for the whole reset: no tick, report or scenario step can write to the database
+        // between the deletes (a snapshot inserted mid-reset used to break the units foreign key).
+        synchronized (engine) {
+            daos.tx().run(c -> {
+                try (var st = c.createStatement()) {
+                    st.executeUpdate("DELETE FROM unit_snapshots");
+                    st.executeUpdate("UPDATE units SET incident_id = NULL");
+                    st.executeUpdate("DELETE FROM assignments");
+                    st.executeUpdate("DELETE FROM incident_events");
+                    st.executeUpdate("DELETE FROM priority_factors");
+                    st.executeUpdate("DELETE FROM incident_reports");
+                    st.executeUpdate("DELETE FROM operator_corrections");
+                    st.executeUpdate("DELETE FROM incidents WHERE extractor <> 'history'");
+                    st.executeUpdate("DELETE FROM units");
+                }
+                daos.units().insertBatch(c, Fleet.of(cfg.fleet(), engine.now()));
+            });
+            restore();
+        }
         if (was) startTicker();
     }
 

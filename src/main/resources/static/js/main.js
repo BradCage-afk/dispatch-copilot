@@ -146,6 +146,8 @@ async function refreshAll() {
   const ids = new Set(incidents.map(i => i.id));
   for (const id of [...state.incidents.keys()]) if (!ids.has(id)) { state.incidents.delete(id); map.removeIncident(id); }
   incidents.forEach(i => { state.incidents.set(i.id, i); map.setIncident(i); });
+  const unitIds = new Set(units.map(u => u.id));
+  for (const id of [...state.units.keys()]) if (!unitIds.has(id)) { state.units.delete(id); map.removeUnit(id); }
   units.forEach(upsertUnit);
   setSim(sim);
   render();
@@ -181,9 +183,16 @@ $('speed').addEventListener('change', (e) => post('/api/sim/speed', { speed: +e.
 $('pause').addEventListener('click', () => post(`/api/sim/${state.sim?.paused ? 'resume' : 'pause'}`).then(setSim));
 $('reset').addEventListener('click', async () => {
   if (!confirm('Clear all live incidents and send every unit back to its station?')) return;
-  await post('/api/sim/reset');
+  try {
+    await post('/api/sim/reset');
+  } catch (e) {
+    toast('Reset failed', e.message, 'error');
+    return;
+  }
   map.setSurge(null); $('surge').classList.add('hidden');
-  select(null); refreshAll();
+  select(null);
+  await refreshAll();
+  toast('Simulation reset', 'Live incidents cleared; every unit is back at its station');
 });
 $('run-demo').addEventListener('click', async () => {
   const name = $('scenario').value;

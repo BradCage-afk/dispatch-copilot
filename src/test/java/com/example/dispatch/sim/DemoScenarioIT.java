@@ -62,6 +62,42 @@ class DemoScenarioIT {
     }
 
     @Test
+    void resetClearsLiveIncidentsAndSendsUnitsHome() {
+        try (DispatchSystem sys = boot()) {
+            new ScenarioRunner(sys.pipeline).runNow("monsoon");
+            for (int t = 0; t < 30; t++) sys.engine.tick(30_000);   // units moving, snapshots and mutual aid exist
+            sys.pipeline.process("Fire near Silk Board junction, smoke", "reset-key");
+            sys.reset();
+            assertTrue(sys.engine.openIncidents().isEmpty(), "no open incidents after reset");
+            assertTrue(sys.engine.units().stream().allMatch(u -> u.status == UnitStatus.AVAILABLE && !u.mutualAid));
+            assertEquals(12, sys.engine.units().size());
+            assertTrue(sys.daos.tx().read(c -> sys.daos.assignments().findOpen(c)).isEmpty());
+            // the same message id can be used again after a reset
+            assertFalse(sys.pipeline.process("Fire near Silk Board junction, smoke", "reset-key").replayed());
+        }
+    }
+
+    @Test
+    void resetIsSafeWhileTheSimulationIsBusy() throws Exception {
+        try (DispatchSystem sys = boot()) {
+            java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
+            java.util.List<Throwable> errors = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+            Thread ticker = new Thread(() -> { while (!stop.get()) try { sys.engine.tick(60_000); } catch (Throwable t) { errors.add(t); } });
+            Thread caller = new Thread(() -> { int k = 0; while (!stop.get()) try {
+                sys.pipeline.process("Accident near Silk Board junction, two people injured #" + (k++), null); } catch (Throwable t) { errors.add(t); } });
+            ticker.start();
+            caller.start();
+            for (int r = 0; r < 15; r++) { Thread.sleep(40); sys.reset(); }
+            stop.set(true);
+            ticker.join();
+            caller.join();
+            assertTrue(errors.isEmpty(), "errors during concurrent reset: " + errors);
+            sys.reset();
+            assertTrue(sys.engine.openIncidents().isEmpty());
+        }
+    }
+
+    @Test
     void stateSurvivesRestart() {
         String name = "restart-" + UUID.randomUUID();
         long id;
