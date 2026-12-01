@@ -1,0 +1,9 @@
+target/
+data/
+ml/
+tools/cache/
+*.log
+server.pid
+.git/
+*.doc
+docs/

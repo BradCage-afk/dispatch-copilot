@@ -250,6 +250,7 @@ td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-
   background: var(--prio-critical); color: var(--on-color); font-weight: 600; box-shadow: var(--shadow-2);
 }
 .fab:hover { filter: brightness(1.08); }
+body.previewing .fab { opacity: 0; pointer-events: none; }
 .fab svg { width: 16px; height: 16px; fill: currentColor; }
 .qr { width: min(640px, 94vw); max-height: 90vh; overflow: auto; display: grid; gap: var(--sp-4); }
 .qr h2 { margin: 0; font-size: var(--fs-xl); }

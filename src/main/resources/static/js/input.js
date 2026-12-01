@@ -100,9 +100,10 @@ export class InputPanel {
     this.preview.replaceChildren(el('div', { class: 'label', style: 'margin-bottom:var(--sp-2)' }, `Live extraction · ${x.language.primary}-${x.language.script} · not yet submitted`),
       el('div', { class: 'fields' }, rows));
     this.preview.classList.remove('hidden');
+    document.body.classList.add('previewing');   // the quick-report button would cover the preview
   }
 
-  hidePreview() { this.preview.classList.add('hidden'); this.onPreview && this.onPreview(null); this.lastPartial = ''; }
+  hidePreview() { this.preview.classList.add('hidden'); document.body.classList.remove('previewing'); this.onPreview && this.onPreview(null); this.lastPartial = ''; }
 
   /** Commits the final text. The session id makes the call idempotent, so retries never duplicate incidents. */
   async send(text = this.box.value) {

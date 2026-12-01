@@ -1,0 +1,35 @@
+# Fly.io: one always-on small VM running the Docker image, with a volume for the H2 database.
+#   fly launch --no-deploy --copy-config --name <your-app-name>
+#   fly volumes create dispatch_data --size 1 --region sin
+#   fly secrets set DISPATCH_PASSWORD=<something>
+#   fly deploy
+app = "dispatch-copilot"
+primary_region = "sin"   # Singapore, closest Fly region to Bengaluru
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8085"
+
+[http_service]
+  internal_port = 8085
+  force_https = true
+  auto_stop_machines = "off"   # the simulation clock runs in the server; stopping the VM would freeze it
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "40s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/api/health"
+
+[mounts]
+  source = "dispatch_data"
+  destination = "/app/data"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1

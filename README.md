@@ -35,7 +35,7 @@ SSE and configuration only, vanilla JS + Leaflet, and a scikit-learn model expor
 Requirements: JDK 21 and Maven 3.9 (or the bundled `./mvnw`). No API keys, no database server and no internet needed.
 
 ```bash
-mvn test                 # 352 tests: unit, DAO (H2), concurrency, pipeline, boot-and-demo, reset
+mvn test                 # 355 tests: unit, DAO (H2), concurrency, pipeline, boot-and-demo, reset
 mvn spring-boot:run      # dashboard at http://localhost:8080
 ```
 
@@ -62,6 +62,19 @@ Undo for 5 seconds after dragging a pin or resolving, click-to-follow units with
 Circles map toggles, optional sound alerts for critical calls (the tab title also counts them), a **Jump the clock** control (in Settings)
 that skips the clock to rush hour or night without counting the skipped time as waiting, a light theme, a **History**
 tab with filters and CSV export, and settings remembered in the browser.
+
+**Voice input in every browser.** Chrome and Edge use their built-in speech service. Brave, Firefox and Chromium have
+none, so the dashboard falls back to Whisper running inside the page (choose it any time in **Settings → Voice input**).
+Download the model once with `tools/get-speech-model.sh` (about 145 MB into `data/asr`, served by the app itself, so
+audio never leaves the computer). The microphone only works on `https://` or `http://localhost`: use the SSH tunnel,
+not the server's IP address. In Brave, also allow the microphone from the icon on the left of the address bar.
+
+**Deploying.** See [docs/DEPLOY.md](docs/DEPLOY.md): a Cloudflare quick tunnel for demo day, Fly.io (`fly.toml`
+and a `Dockerfile` are included) for an always-on link, and why Vercel can't run it. Set `DISPATCH_PASSWORD` on any
+public deployment.
+
+**Report and slides.** The project report is `docs/Dispatch_Copilot_Report.docx` (regenerate its figures and text
+with the scripts in `tools/report/`).
 
 The scripts run against the packaged jar (`mvn -DskipTests package` builds it).
 
