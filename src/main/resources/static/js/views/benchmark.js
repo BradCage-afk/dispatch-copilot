@@ -3,6 +3,7 @@
 import { api, post } from '../api.js';
 import { el, cssVar, toast } from '../util.js';
 import { lineChart, barRows } from '../charts.js';
+import * as stream from '../stream.js';
 
 const VARIANTS = ['baseline', 'greedy', 'optimized', 'optimized+prepos'];
 const NAMES = { baseline: 'Nearest free (baseline)', greedy: 'Priority greedy', optimized: 'Hungarian batch', 'optimized+prepos': 'Hungarian + pre-positioning' };
@@ -91,9 +92,7 @@ let subscribed = false;
 function subscribe() {
   if (subscribed) return;
   subscribed = true;
-  const es = new EventSource('/api/stream');
-  es.addEventListener('benchmark.progress', (e) => {
-    const p = JSON.parse(e.data);
+  stream.on('benchmark.progress', (p) => {
     if (!state.progress[p.variant]) return;
     state.progress[p.variant].push(p);
     const busy = p.units.filter(u => u[2] === 1).length;
@@ -110,8 +109,7 @@ function subscribe() {
     }
     if (state.progress[p.variant].length % 2 === 0) drawLine();
   });
-  es.addEventListener('benchmark.done', (e) => {
-    const d = JSON.parse(e.data);
+  stream.on('benchmark.done', (d) => {
     drawLine();
     setStatus(`Done · stored as ${d.label}`);
     document.getElementById('b-run').disabled = false;
@@ -119,7 +117,7 @@ function subscribe() {
     for (const m of d.results) table[m.variant] = rowsOf(m);
     renderResults(table, `${d.settings.incidents} incidents × ${d.replications} seeds (${d.settings.seed}…) · ${d.settings.hours} h each`);
   });
-  es.addEventListener('benchmark.failed', (e) => { setStatus('Failed: ' + JSON.parse(e.data).message); document.getElementById('b-run').disabled = false; });
+  stream.on('benchmark.failed', (d) => { setStatus('Failed: ' + d.message); document.getElementById('b-run').disabled = false; });
 }
 
 function rowsOf(m) {

@@ -9,6 +9,7 @@ import { InputPanel, loadScenarios } from './input.js';
 import { prefs } from './prefs.js';
 import { showGuide, maybeShowGuideOnStart } from './guide.js';
 import { Tour } from './tour.js';
+import * as stream from './stream.js';
 
 const state = { incidents: new Map(), units: new Map(), resolved: [], sim: null, selected: null };
 const pending = { moves: new Map(), resolves: new Map() };     // undoable actions waiting to be committed
@@ -244,11 +245,10 @@ function setSound(on) {
 
 // ---------------------------------------------------------------- SSE
 function connect() {
-  const es = new EventSource('/api/stream');
   const live = $('live');
-  es.onopen = () => { live.classList.remove('off'); $('live-text').textContent = 'LIVE'; refreshAll(); };
-  es.onerror = () => { live.classList.add('off'); $('live-text').textContent = 'OFFLINE'; };
-  const on = (name, fn) => es.addEventListener(name, (e) => fn(JSON.parse(e.data)));
+  stream.onState('open', () => { live.classList.remove('off'); $('live-text').textContent = 'LIVE'; refreshAll(); });
+  stream.onState('error', () => { live.classList.add('off'); $('live-text').textContent = 'OFFLINE'; });
+  const on = stream.on;
   on('incident.created', (i) => upsertIncident(i));
   on('incident.updated', (i) => { upsertIncident(i); if (i.id === state.selected) debounceDetail(); });
   on('unit.updated', (d) => {
@@ -278,6 +278,7 @@ function connect() {
     refreshAll();
   });
   on('toast', (t) => toast('Scenario', t.text, t.level));
+  stream.start();
 }
 
 let detailTimer;
@@ -292,8 +293,16 @@ function setSim(s) {
   if (document.activeElement !== $('speed')) { $('speed').value = s.speed; $('speed-v').textContent = `${s.speed}x`; }
 }
 
+let lastLoadError = 0;
 async function refreshAll() {
-  const [incidents, units, sim] = await Promise.all([api('/api/incidents'), api('/api/units'), api('/api/sim/state')]);
+  let incidents, units, sim;
+  try {
+    [incidents, units, sim] = await Promise.all([api('/api/incidents'), api('/api/units'), api('/api/sim/state')]);
+  } catch (e) {
+    if (Date.now() - lastLoadError > 20_000) toast('Could not load the live state', e.message, 'error', { duration: 9000 });
+    lastLoadError = Date.now();
+    return;
+  }
   const ids = new Set(incidents.map(i => i.id));
   for (const id of [...state.incidents.keys()]) if (!ids.has(id)) { state.incidents.delete(id); map.removeIncident(id); }
   incidents.forEach(i => { state.incidents.set(i.id, i); map.setIncident(i); });
@@ -364,6 +373,7 @@ $('jump').addEventListener('change', async (e) => {
   const v = e.target.value;
   e.target.value = '';
   if (!v) return;
+  setMenu(false);
   const [hour, minute] = v.split(':').map(Number);
   try {
     const r = await post('/api/sim/time', { hour, minute });
