@@ -36,6 +36,25 @@ On the machine where `./start.sh` already runs:
 - Anyone with the link can use the dashboard, including Reset. Share it only with the evaluators, or start the app with `DISPATCH_PASSWORD=... ./start.sh`.
 - Quick tunnels hold back Server-Sent Events. The dashboard notices within 6 seconds and polls `/api/events` every second instead, so everything still updates live. A buffering college proxy is handled the same way.
 
+### A permanent link on your Cloudflare account (free, no domain)
+
+A quick tunnel gets a new random link every time it starts. A small Worker (`cloudflare/worker.js`) gives you a fixed
+`https://dispatch-copilot.<your-subdomain>.workers.dev` address that forwards to whatever the current tunnel link is.
+
+One-time setup:
+
+1. In the Cloudflare dashboard, open **Workers & Pages** once. If it asks, choose your `workers.dev` subdomain.
+2. Go to **My Profile → API Tokens → Create Token**, use the **Edit Cloudflare Workers** template, set **Account Resources** to your account and **Zone Resources** to "All zones", then create it and copy the token.
+3. On the server (in PuTTY), save the token without it showing on screen:
+   ```sh
+   mkdir -p ~/.config/dispatch-copilot && read -rs T && printf 'CLOUDFLARE_API_TOKEN=%s\n' "$T" > ~/.config/dispatch-copilot/cloudflare.env && chmod 600 ~/.config/dispatch-copilot/cloudflare.env; unset T
+   ```
+   Paste the token and press Enter.
+
+From then on, `./tunnel.sh` also updates the Worker and prints the permanent link (saved in `worker.url`).
+Run `./tunnel.sh worker` to re-point it without restarting the tunnel. While the tunnel is down, the permanent link
+shows a short "offline" page.
+
 ## 2. Always on: Fly.io
 
 ```sh

@@ -1,0 +1,6 @@
+# Cloudflare Worker that gives the dashboard a permanent https://dispatch-copilot.<your-subdomain>.workers.dev address.
+# Deployed by ../tunnel.sh with ORIGIN set to the current tunnel link; see docs/DEPLOY.md.
+name = "dispatch-copilot"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true

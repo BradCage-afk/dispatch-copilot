@@ -10,3 +10,6 @@ ml/data/
 server.pid
 tunnel.pid
 tunnel.url
+cloudflare/node_modules/
+cloudflare/.wrangler/
+worker.url
