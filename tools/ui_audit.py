@@ -210,7 +210,8 @@ async def main():
 
         # --- mic (headless Chromium has no speech service: must explain, not hang)
         await pg.click("#mic")
-        msg = await wait_for(lambda: pg.locator(".toast", has_text="Voice").count(), 9000)
+        msg = await wait_for(lambda: pg.evaluate(
+            "[...document.querySelectorAll('.toast')].some(t => /speech service|voice/i.test(t.textContent))"), 9000)
         check("mic gives clear feedback", msg or await pg.locator("#mic.rec").count())
 
         # --- other tabs

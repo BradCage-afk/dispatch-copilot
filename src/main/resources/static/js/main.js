@@ -449,6 +449,9 @@ $('open-guide').addEventListener('click', showGuide);
 // restore remembered settings
 syncFilterButtons();
 $('unit-filter').value = prefs.get('unitFilter');
+$('voice').value = prefs.get('voice') || 'auto';
+$('voice').addEventListener('change', (e) => { prefs.set('voice', e.target.value); setMenu(false); });
+document.addEventListener('voice-engine-changed', () => { $('voice').value = prefs.get('voice'); });
 setLayer('routes', 'toggle-routes', prefs.get('routes'));
 setLayer('circles', 'toggle-circles', prefs.get('circles'));
 $('sound').setAttribute('aria-pressed', String(prefs.get('sound')));

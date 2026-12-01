@@ -36,6 +36,12 @@
         <option value="18:00">Evening rush (18:00)</option>
         <option value="23:00">Night (23:00)</option>
       </select>
+      <label class="label" for="voice">Voice input</label>
+      <select id="voice" aria-label="Voice input engine">
+        <option value="auto">Automatic</option>
+        <option value="browser">Browser speech (Chrome, Edge)</option>
+        <option value="whisper">Built-in Whisper (any browser, offline)</option>
+      </select>
       <button class="btn small toggle" id="sound" aria-pressed="false" title="Beep when a critical incident arrives">Alerts off</button>
       <button class="btn small" id="theme" title="Switch light or dark theme">Light</button>
       <hr>

@@ -24,7 +24,7 @@ final class Lexicon {
         TYPE.put(IncidentType.FIRE, List.of(
                 "fire", "fires", "burn*", "blaze", "flame*", "on fire", "caught fire", "short circuit", "cylinder blast",
                 "gas leak", "explosion", "blast",
-                "aag", "aagi", "jal raha", "jal rahi", "jal rahe", "jal gaya", "lapat*", "dhuan",
+                "aag", "aagi", "ag lagi", "ag lag gayi", "aag lag*", "jal raha", "jal rahi", "jal rahe", "jal gaya", "lapat*", "dhuan",
                 "आग", "जल रह", "लपट", "धुआं", "धुआँ", "विस्फोट", "सिलेंडर",
                 "benki", "bengi", "hottik*", "hothik*", "uriyuttide",
                 "ಬೆಂಕಿ", "ಹೊತ್ತಿ", "ಉರಿ", "ಸ್ಫೋಟ", "ಸಿಲಿಂಡರ್"));
@@ -63,7 +63,7 @@ final class Lexicon {
         TYPE.put(IncidentType.OTHER, List.of(
                 "noise", "stray", "power cut", "suspicious", "lost child", "missing", "nuisance"));
 
-        HAZARD.put(Hazard.FIRE, List.of("fire", "burn*", "blaze", "flame*", "aag", "आग", "लपट", "benki", "ಬೆಂಕಿ", "ಉರಿ"));
+        HAZARD.put(Hazard.FIRE, List.of("fire", "burn*", "blaze", "flame*", "aag", "ag lagi", "आग", "लपट", "benki", "ಬೆಂಕಿ", "ಉರಿ"));
         HAZARD.put(Hazard.SMOKE, List.of("smoke", "smoky", "fumes", "dhuan", "dhuaan", "धुआं", "धुआँ", "hoge", "ಹೊಗೆ"));
         HAZARD.put(Hazard.TRAPPED, List.of("trapped", "stuck", "can't get out", "cannot get out", "locked inside",
                 "phas*", "fanse", "fas gaye", "फंस", "फँस", "sikki*", "ಸಿಕ್ಕಿ", "ಸಿಲುಕಿ", "siluk*"));

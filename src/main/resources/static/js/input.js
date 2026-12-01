@@ -2,6 +2,7 @@
 import { api, post } from './api.js';
 import { el, confChip, PRIO, TYPE_ICON, toast } from './util.js';
 import { prefs } from './prefs.js';
+import { Recorder, transcribe, whisperStatus, isBrave } from './whisper.js';
 
 export const SAMPLES = [
   ['EN', 'Fire in a 3 storey building near Silk Board junction, people trapped on the top floor'],
@@ -124,11 +125,105 @@ export class InputPanel {
   }
 
   // ---------------------------------------------------------------- speech
+  /** Picks the voice engine: the browser's speech service (Chrome, Edge) or the built-in Whisper model (any browser). */
+  async voiceEngine() {
+    const pref = prefs.get('voice') || 'auto';
+    if (pref !== 'auto') return pref;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR && !isBrave() && window.isSecureContext) return 'browser';
+    return (await whisperStatus()).available ? 'whisper' : 'browser';
+  }
+
   async toggleMic() {
+    if (this.recorder) { this.stopWhisper(); return; }
     if (this.rec) { this.rec.stop(); return; }
+    if (this.transcribing) return;
+    if (await this.voiceEngine() === 'whisper') { this.startWhisper(); return; }
+    this.startBrowserSpeech();
+  }
+
+  // ---------------------------------------------------------------- built-in Whisper
+  async startWhisper() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast('Microphone unavailable', 'Open the dashboard as http://localhost:8085 (through the SSH tunnel) so the browser allows the microphone.', 'warn');
+      return;
+    }
+    const rec = new Recorder();
+    try {
+      await rec.start((analyser) => this.drawLevel(analyser));
+    } catch (e) {
+      toast(e.name === 'NotAllowedError' ? 'Microphone blocked' : 'No microphone',
+        e.name === 'NotAllowedError' ? 'Allow the microphone from the icon at the left of the address bar, then try again.'
+          : 'No working microphone was found.', 'error');
+      return;
+    }
+    this.recorder = rec;
+    rec.onLimit = () => this.stopWhisper();
+    this.mic.classList.add('rec');
+    this.mic.setAttribute('aria-pressed', 'true');
+    this.newSession();
+    const langName = this.lang.selectedOptions[0].textContent;
+    const tick = () => {
+      if (this.recorder !== rec) return;
+      this.interim.textContent = `Recording (${langName}, built-in model) ${Math.floor(rec.seconds())} s… click the mic to stop`;
+      setTimeout(tick, 250);
+    };
+    tick();
+  }
+
+  async stopWhisper() {
+    const rec = this.recorder;
+    this.recorder = null;
+    this.mic.classList.remove('rec');
+    this.mic.setAttribute('aria-pressed', 'false');
+    this.levelOn = false;
+    this.drawIdle();
+    if (rec.seconds() < 0.6) { rec.stop(); this.interim.textContent = ''; return; }
+    const audio = await rec.stop();
+    this.transcribing = true;
+    this.interim.textContent = 'Transcribing…';
+    try {
+      const r = await transcribe(audio, this.lang.value, (p) => {
+        this.interim.textContent = `Loading the speech model (first time only): ${Math.round(100 * p.loaded / p.total)}%`;
+      });
+      this.interim.textContent = '';
+      if (!r.text) { toast('Didn’t catch anything', 'Nothing was recognised. Speak a little louder and try again.', 'info'); return; }
+      this.box.value = r.text;
+      this.partial(r.text);
+      this.send();
+    } catch (e) {
+      this.interim.textContent = '';
+      toast('Voice input failed', e.message, 'error');
+    } finally {
+      this.transcribing = false;
+    }
+  }
+
+  drawLevel(an) {
+    this.levelOn = true;
+    const data = new Uint8Array(an.frequencyBinCount);
+    const g = this.wave.getContext('2d');
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--prio-critical');
+    const draw = () => {
+      if (!this.levelOn) return;
+      an.getByteTimeDomainData(data);
+      g.clearRect(0, 0, this.wave.width, this.wave.height);
+      g.strokeStyle = color; g.lineWidth = 2; g.beginPath();
+      for (let k = 0; k < data.length; k++) {
+        const x = k / (data.length - 1) * this.wave.width, y = data[k] / 255 * this.wave.height;
+        k ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+      requestAnimationFrame(draw);
+    };
+    draw();
+  }
+
+  // ---------------------------------------------------------------- browser speech service (Chrome, Edge)
+  async startBrowserSpeech() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      toast('Voice input not supported here', 'This browser has no speech recognition (Firefox and some others). Use Chrome or Edge, or type the report.', 'warn');
+      toast('Voice input not supported here', 'This browser has no speech recognition. Choose Settings → Voice input → Built-in Whisper.', 'warn');
       return;
     }
     if (!window.isSecureContext) {
@@ -184,8 +279,16 @@ export class InputPanel {
       if (started || this.rec !== rec) return;
       failed = true;
       try { rec.abort(); } catch { /* already stopped */ }
-      toast('Voice input not available in this browser',
-        'The speech service did not respond. Voice input works in Google Chrome and Microsoft Edge (not Chromium, Brave, Opera or Firefox). Check the microphone permission too, or type the report.', 'error');
+      whisperStatus().then((ws) => {
+        if (ws.available) {
+          toast('This browser has no speech service', 'Switching to the built-in Whisper model, which works in every browser. Click the mic again.', 'warn');
+          prefs.set('voice', 'whisper');
+          document.dispatchEvent(new CustomEvent('voice-engine-changed'));
+        } else {
+          toast('Voice input not available in this browser',
+            'The speech service did not respond. Use Chrome or Edge, or install the built-in model on the server (tools/get-speech-model.sh), or type the report.', 'error');
+        }
+      });
     }, 5000);
     this.rec = rec;
     this.mic.classList.add('rec');

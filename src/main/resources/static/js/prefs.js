@@ -2,7 +2,7 @@
 const KEY = 'dispatch.prefs.v1';
 const DEFAULTS = {
   theme: 'dark', heat: false, routes: true, circles: true, sound: false, lang: 'en-IN', quickType: 'ACCIDENT',
-  samplesOpen: false, queueCritical: false, queueUnassigned: false, queueType: '', unitFilter: 'all', onboardingSeen: false,
+  samplesOpen: false, voice: 'auto', queueCritical: false, queueUnassigned: false, queueType: '', unitFilter: 'all', onboardingSeen: false,
 };
 let cache;
 
