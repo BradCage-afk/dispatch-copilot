@@ -46,7 +46,7 @@ public final class BenchmarkHarness {
             new Variant("optimized+prepos", "hungarian-batch", true));
 
     public record Settings(int incidents, double hours, long seed, int surgeSize, long tickMs, String fleet) {
-        public static Settings defaults() { return new Settings(500, 120, 2026, 30, 10_000, Fleet.CITY); }
+        public static Settings defaults() { return new Settings(500, 120, 2026, 30, 10_000, Fleet.METRO); }
 
         public Settings withSeed(long s) { return new Settings(incidents, hours, s, surgeSize, tickMs, fleet); }
     }

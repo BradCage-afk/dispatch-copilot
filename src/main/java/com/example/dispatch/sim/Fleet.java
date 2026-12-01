@@ -9,19 +9,21 @@ import java.util.List;
 
 /**
  * Seeded fleets, stationed at real hospitals, fire stations and police stations (OSM coordinates).
- * "compact" is the 12-unit fleet of the original spec; "city" (default) adds 14 more units so every part of the
- * road network has an ambulance within reach. The first 12 units of "city" are exactly the compact fleet.
+ * "compact" is the 12-unit fleet of the original spec; "city" adds 14 more units so every part of the road network has
+ * an ambulance within reach; "metro" (default) adds outer-ring stations, bike ambulances and SDRF rescue teams.
+ * Each larger fleet starts with exactly the units of the smaller one.
  */
 public final class Fleet {
     private Fleet() {}
 
-    public static final String COMPACT = "compact", CITY = "city";
+    public static final String COMPACT = "compact", CITY = "city", METRO = "metro";
 
     public static List<Unit> of(String name, long now) {
-        return switch (name == null ? CITY : name.toLowerCase()) {
+        return switch (name == null ? METRO : name.toLowerCase()) {
             case COMPACT -> seed(now);
             case CITY -> city(now);
-            default -> throw new IllegalArgumentException("unknown fleet " + name + " (use compact or city)");
+            case METRO -> metro(now);
+            default -> throw new IllegalArgumentException("unknown fleet " + name + " (use compact, city or metro)");
         };
     }
 
@@ -41,6 +43,28 @@ public final class Fleet {
         u.add(unit("POL-04", UnitType.POLICE, "Whitefield Police Station", 12.97544, 77.75115, now));
         u.add(unit("POL-05", UnitType.POLICE, "Vijayanagar Police Station", 12.97073, 77.53773, now));
         u.add(unit("POL-06", UnitType.POLICE, "HSR Layout Police Station", 12.92018, 77.65130, now));
+        return u;
+    }
+
+    /**
+     * The 39-unit metro fleet (default): the city fleet plus outer-ring stations (Yelahanka, Kengeri, Electronic City),
+     * six bike-ambulance first responders in the densest areas, and three SDRF rescue teams at flood-prone spots.
+     */
+    public static List<Unit> metro(long now) {
+        List<Unit> u = city(now);
+        u.add(unit("AMB-14", UnitType.AMBULANCE, "Yelahanka ambulance post", 13.10070, 77.59635, now));
+        u.add(unit("AMB-15", UnitType.AMBULANCE, "Kengeri ambulance post", 12.92297, 77.48429, now));
+        u.add(unit("FIRE-08", UnitType.FIRE_ENGINE, "Electronic City fire post", 12.84968, 77.66497, now));
+        u.add(unit("POL-07", UnitType.POLICE, "Yelahanka police post", 13.09800, 77.59400, now));
+        u.add(unit("BIKE-01", UnitType.BIKE_AMBULANCE, "Bike responder · Majestic", 12.97670, 77.57130, now));
+        u.add(unit("BIKE-02", UnitType.BIKE_AMBULANCE, "Bike responder · Koramangala", 12.93574, 77.62408, now));
+        u.add(unit("BIKE-03", UnitType.BIKE_AMBULANCE, "Bike responder · Indiranagar", 12.97329, 77.64047, now));
+        u.add(unit("BIKE-04", UnitType.BIKE_AMBULANCE, "Bike responder · Whitefield", 12.96964, 77.74974, now));
+        u.add(unit("BIKE-05", UnitType.BIKE_AMBULANCE, "Bike responder · Hebbal", 13.03822, 77.59190, now));
+        u.add(unit("BIKE-06", UnitType.BIKE_AMBULANCE, "Bike responder · Jayanagar", 12.92927, 77.58242, now));
+        u.add(unit("RESC-01", UnitType.RESCUE_TEAM, "SDRF team · Bellandur", 12.92921, 77.67704, now));
+        u.add(unit("RESC-02", UnitType.RESCUE_TEAM, "SDRF team · Yeshwanthpur", 13.02327, 77.54988, now));
+        u.add(unit("RESC-03", UnitType.RESCUE_TEAM, "SDRF team · Mahadevapura", 12.99124, 77.68973, now));
         return u;
     }
 

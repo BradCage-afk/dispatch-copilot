@@ -32,7 +32,7 @@ public final class HungarianBatchStrategy implements AssignmentStrategy {
             for (int i = 0; i < n; i++) {
                 double w = weight(rows.get(i).priority());
                 for (int j = 0; j < m; j++) {
-                    eta2[i][j] = eta.etaSeconds(cols.get(j).position, rows.get(i).point());
+                    eta2[i][j] = eta.etaFor(cols.get(j), rows.get(i).point());
                     util[i][j] = Math.max(0, w * (HORIZON_S - eta2[i][j]));
                     max = Math.max(max, util[i][j]);
                 }

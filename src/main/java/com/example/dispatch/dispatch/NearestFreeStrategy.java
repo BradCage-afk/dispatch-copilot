@@ -28,7 +28,7 @@ public final class NearestFreeStrategy implements AssignmentStrategy {
             }
             if (best != null) {
                 used.add(best.id);
-                out.add(new Pick(n.incidentId(), best.id, eta.etaSeconds(best.position, n.point())));
+                out.add(new Pick(n.incidentId(), best.id, eta.etaFor(best, n.point())));
             }
         }
         return out;

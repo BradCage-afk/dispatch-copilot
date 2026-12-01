@@ -1,6 +1,7 @@
 package com.example.dispatch.sim;
 
 import com.example.dispatch.dispatch.AssignmentStrategy;
+import com.example.dispatch.dispatch.EtaFunction;
 import com.example.dispatch.dispatch.Deduplicator;
 import com.example.dispatch.dispatch.Need;
 import com.example.dispatch.dispatch.Pick;
@@ -131,7 +132,7 @@ public final class SimulationEngine {
         for (Unit u : us) units.put(u.id, u);
         for (Incident i : incidents) {
             open.put(i.id, i);
-            required.put(i.id, new ArrayList<>(UnitRequirements.of(i)));
+            required.put(i.id, new ArrayList<>(UnitRequirements.of(i, fleetTypes())));
             Set<String> act = new HashSet<>();
             List<UnitType> done = new ArrayList<>();
             for (Assignment a : asg.getOrDefault(i.id, List.of())) {
@@ -185,7 +186,7 @@ public final class SimulationEngine {
         scorer.apply(draft, now);
         store.createIncident(draft, reportText, now);
         open.put(draft.id, draft);
-        required.put(draft.id, new ArrayList<>(UnitRequirements.of(draft)));
+        required.put(draft.id, new ArrayList<>(UnitRequirements.of(draft, fleetTypes())));
         assigned.put(draft.id, new HashSet<>());
         served.put(draft.id, new ArrayList<>());
         listener.incidentCreated(draft);
@@ -214,7 +215,7 @@ public final class SimulationEngine {
     }
 
     private void requirementsChanged(Incident i) {
-        List<UnitType> need = new ArrayList<>(UnitRequirements.of(i));
+        List<UnitType> need = new ArrayList<>(UnitRequirements.of(i, fleetTypes()));
         List<UnitType> old = required.get(i.id);
         // Never shrink below what is already committed.
         if (old != null && old.size() > need.size()) return;
@@ -399,8 +400,28 @@ public final class SimulationEngine {
         listener.unitUpdated(u, r);
     }
 
+    /** Unit types present in the fleet right now (requirements adapt to it). */
+    private java.util.Set<UnitType> fleetTypes() {
+        java.util.Set<UnitType> t = java.util.EnumSet.noneOf(UnitType.class);
+        for (Unit u : units.values()) t.add(u.type);
+        return t;
+    }
+
+    private boolean rushHour(long t) { return new com.example.dispatch.geo.TrafficModel().multiplier(t) >= 1.5; }
+
+    /** A road route with the travel time scaled for the unit type (bike ambulances are faster in traffic). */
+    private Route routeFor(Unit u, GeoPoint dest, long t) {
+        Route r = routing.route(u.position, dest, t);
+        double f = u.type.travelFactor(rushHour(t));
+        return f == 1.0 ? r : new Route(r.polyline(), r.distanceM(), r.etaS() * f, r.source());
+    }
+
+    private double etaFor(Unit u, GeoPoint dest) {
+        return oracle.etaSeconds(u.position, dest, now) * u.type.travelFactor(rushHour(now));
+    }
+
     private Route startLeg(Unit u, GeoPoint dest, Long incidentId, Purpose purpose) {
-        Route r = routing.route(u.position, dest, now);
+        Route r = routeFor(u, dest, now);
         legs.put(u.id, new Leg(r, now, Math.max(1000, (long) (r.etaS() * 1000)), incidentId, purpose));
         return r;
     }
@@ -460,7 +481,11 @@ public final class SimulationEngine {
         if (needs.isEmpty()) return;
         List<Unit> free = units.values().stream().filter(this::isFree).toList();
         if (!free.isEmpty()) {
-            List<Pick> picks = strategy.assign(needs, free, (a, b) -> oracle.etaSeconds(a, b, now));
+            EtaFunction eta = new EtaFunction() {
+                @Override public double etaSeconds(GeoPoint a, GeoPoint b) { return oracle.etaSeconds(a, b, now); }
+                @Override public double etaFor(Unit u, GeoPoint to) { return SimulationEngine.this.etaFor(u, to); }
+            };
+            List<Pick> picks = strategy.assign(needs, free, eta);
             Map<Long, List<Pick>> byIncident = new LinkedHashMap<>();
             for (Pick p : picks) byIncident.computeIfAbsent(p.incidentId(), k -> new ArrayList<>()).add(p);
             for (Map.Entry<Long, List<Pick>> e : byIncident.entrySet()) {
@@ -478,7 +503,7 @@ public final class SimulationEngine {
         Map<String, Route> routes = new java.util.concurrent.ConcurrentHashMap<>();
         GeoPoint dest = i.point;
         long t = now;
-        picks.parallelStream().forEach(p -> routes.put(p.unitId(), routing.route(units.get(p.unitId()).position, dest, t)));
+        picks.parallelStream().forEach(p -> routes.put(p.unitId(), routeFor(units.get(p.unitId()), dest, t)));
         if (!store.claim(i, picks, routes, strategy.name(), now)) return false;
         if (i.status == IncidentStatus.NEW) i.status = IncidentStatus.ASSIGNED;
         if (i.assignedAt == null) i.assignedAt = now;
@@ -512,7 +537,7 @@ public final class SimulationEngine {
                     if (u.type != t || u.status != UnitStatus.EN_ROUTE || u.incidentId == null) continue;
                     Incident lo = open.get(u.incidentId);
                     if (lo == null || lo.id == hi.id || lo.priorityScore + cfg.preemptMargin() > hi.priorityScore) continue;
-                    double eta = oracle.etaSeconds(u.position, hi.point, now);
+                    double eta = etaFor(u, hi.point);
                     if (eta < bestEta && eta < 25 * 60) { bestEta = eta; best = u; }
                 }
                 if (best == null) continue;
@@ -520,7 +545,7 @@ public final class SimulationEngine {
                 assigned.get(lo.id).remove(best.id);
                 lo.requeued = true;
                 if (assigned.get(lo.id).isEmpty() && lo.firstArrivalAt == null) lo.status = IncidentStatus.NEW;
-                Route r = routing.route(best.position, hi.point, now);
+                Route r = routeFor(best, hi.point, now);
                 store.preempt(best, lo, hi, r, strategy.name(), now);
                 best.incidentId = hi.id;
                 legs.put(best.id, new Leg(r, now, Math.max(1000, (long) (r.etaS() * 1000)), hi.id, Purpose.TO_SCENE));
@@ -557,7 +582,10 @@ public final class SimulationEngine {
     }
 
     private void requestMutualAid(SurgeCluster cl) {
-        UnitType[] mix = {UnitType.FIRE_ENGINE, UnitType.AMBULANCE, UnitType.AMBULANCE, UnitType.POLICE};
+        // Surges here are floods: send rescue specialists when the service has them.
+        UnitType[] mix = fleetTypes().contains(UnitType.RESCUE_TEAM)
+                ? new UnitType[]{UnitType.RESCUE_TEAM, UnitType.AMBULANCE, UnitType.AMBULANCE, UnitType.FIRE_ENGINE}
+                : new UnitType[]{UnitType.FIRE_ENGINE, UnitType.AMBULANCE, UnitType.AMBULANCE, UnitType.POLICE};
         for (int k = 0; k < cfg.mutualAidUnits(); k++) {
             UnitType t = mix[k % mix.length];
             // Mutual aid arrives from outside the city core, 12 km from the cluster.

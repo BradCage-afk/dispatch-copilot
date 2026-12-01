@@ -367,3 +367,7 @@ footer a { color: var(--accent); cursor: pointer; text-decoration: underline; }
 .arch path { stroke: var(--text-faint); fill: none; marker-end: url(#arrow); }
 .arch marker path { fill: var(--text-faint); stroke: none; }
 @media (max-width: 900px) { .flow, .results { grid-template-columns: 1fr 1fr; } .flow-step::after { display: none; } }
+
+.unit-key b { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; margin: 0 2px 0 6px;
+  font: 700 10px var(--font-mono); background: var(--unit-available); color: var(--on-color); }
+.unit-key b:first-child { margin-left: 0; }

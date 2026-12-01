@@ -88,6 +88,7 @@
       </div>
       <div class="map-legend" id="legend">
         <span><b style="color:var(--prio-critical)">◆</b> Critical <b style="color:var(--prio-high)">▲</b> High <b style="color:var(--prio-medium)">●</b> Medium <b style="color:var(--prio-low)">■</b> Low</span>
+        <span class="unit-key"><b>✚</b> Ambulance <b>B</b> Bike <b>F</b> Fire <b>R</b> Rescue <b>P</b> Police</span>
         <span id="heat-legend" class="hidden"><span class="heat-bar"></span> expected demand · <span id="cov-pct">-</span> covered within 8 min</span>
       </div>
       <div class="preview hidden" id="preview" aria-live="polite"></div>
@@ -100,7 +101,8 @@
         <header><span class="label">Units</span>
           <select id="unit-filter" aria-label="Filter units">
             <option value="all">All</option><option value="AMBULANCE">Ambulances</option><option value="FIRE_ENGINE">Fire engines</option>
-            <option value="POLICE">Police</option><option value="busy">Busy</option><option value="free">Available</option>
+            <option value="POLICE">Police</option><option value="BIKE_AMBULANCE">Bike ambulances</option>
+            <option value="RESCUE_TEAM">Rescue teams</option><option value="busy">Busy</option><option value="free">Available</option>
           </select>
           <span class="spacer"></span><span class="chip" id="units-count">-</span></header>
         <div class="scroll" id="units"></div>

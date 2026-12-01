@@ -39,7 +39,7 @@ public class AppConfig {
             @Value("${dispatch.sim.start-hour}") int startHour,
             @Value("${dispatch.sim.seed}") long seed,
             @Value("${dispatch.history.count}") int historyCount,
-            @Value("${dispatch.fleet:city}") String fleet) {
+            @Value("${dispatch.fleet:metro}") String fleet) {
         EngineConfig d = EngineConfig.defaults();
         EngineConfig ec = new EngineConfig(autoApprove, preemption, d.preemptMargin(), d.dedupRadiusM(), d.dedupWindowMs(),
                 prepositioning, d.repositionEveryMs(), surge, d.mutualAidUnits(), d.mutualAidDelayMs(), d.snapshotEveryMs(), seed);

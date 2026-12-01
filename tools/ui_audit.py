@@ -56,7 +56,8 @@ async def main():
         # --- first visit
         check("guide opens on first visit", await pg.locator(".guide").count() == 1)
         await pg.click(".guide .btn.primary")
-        check("26 units on the map", await pg.locator(".unit-marker").count() == 26)
+        total = api("/api/sim/state")["unitsTotal"]
+        check(f"all {total} units on the map", await pg.locator(".unit-marker").count() == total)
         check("live connection", await pg.text_content("#live-text") == "LIVE")
         check("health footer filled", "extractor" in (await pg.text_content("#health") or ""))
 
@@ -149,7 +150,7 @@ async def main():
         await pg.select_option("#unit-filter", "FIRE_ENGINE")
         n_fire = await pg.locator(".unit-row").count()
         await pg.select_option("#unit-filter", "all")
-        check("unit filter", 0 < n_fire < 26, n_fire)
+        check("unit filter", 0 < n_fire < total, n_fire)
         await pg.locator(".unit-row").first.click()
         check("click unit follows it", await pg.locator(".unit-row.following").count() == 1)
         await pg.locator(".unit-row.following").click()
@@ -198,14 +199,14 @@ async def main():
         await pg.locator("[role=alertdialog] .btn.primary").click()
         await pg.wait_for_timeout(3000)
         st = api("/api/sim/state")
-        check("reset after monsoon: clean state", st["openIncidents"] == 0 and st["unitsTotal"] == 26 and not st["surgeMode"], st)
+        check("reset after monsoon: clean state", st["openIncidents"] == 0 and st["unitsTotal"] == total and not st["surgeMode"], st)
         check("reset after monsoon: UI cleared", await pg.locator("#queue .card").count() == 0
-              and await pg.locator("#surge.hidden").count() == 1 and await pg.locator(".unit-marker").count() == 26)
+              and await pg.locator("#surge.hidden").count() == 1 and await pg.locator(".unit-marker").count() == total)
 
         # --- reload keeps units
         await pg.reload()
         await pg.wait_for_timeout(2500)
-        check("units still on the map after reload", await pg.locator(".unit-marker").count() == 26)
+        check("units still on the map after reload", await pg.locator(".unit-marker").count() == total)
 
         # --- mic (headless Chromium has no speech service: must explain, not hang)
         await pg.click("#mic")
@@ -267,7 +268,7 @@ async def main():
         for t in tabs:
             await t.goto(BASE)
         await pg.wait_for_timeout(4000)
-        ok = [await t.locator(".unit-marker").count() >= 26 for t in tabs]
+        ok = [await t.locator(".unit-marker").count() >= total for t in tabs]
         check("7 tabs open at once all load", all(ok), ok)
         for t in tabs:
             await t.close()

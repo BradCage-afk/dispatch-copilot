@@ -1,7 +1,7 @@
 // Leaflet map: priority pins, uncertainty circles, units gliding along their road routes (dead reckoning on a
 // client-side sim clock), glowing animated routes, surge hulls, heatmap, and a pick-a-point mode.
 import { api } from './api.js';
-import { PRIO, UNIT_GLYPH, cssVar, reducedMotion } from './util.js';
+import { PRIO, UNIT_GLYPH, UNIT_NAME, cssVar, reducedMotion } from './util.js';
 
 const CENTER = [12.9716, 77.5946];
 const SHAPES = {
@@ -148,7 +148,7 @@ export class LiveMap {
       m.setIcon(L.divIcon({ html, className: '', iconSize: [24, 24], iconAnchor: [2, 2] }));
     }
     m._status = u.status; m._mutual = u.mutualAid;
-    m.bindTooltip(`${u.id} · ${u.status.replace('_', ' ').toLowerCase()}${u.incidentId ? ' → #' + u.incidentId : ''}`, { direction: 'top', offset: [10, -4] });
+    m.bindTooltip(`${u.id} · ${UNIT_NAME[u.type] || u.type} · ${u.status.replace('_', ' ').toLowerCase()}${u.incidentId ? ' → #' + u.incidentId : ''}`, { direction: 'top', offset: [10, -4] });
     if (u.route && u.legStart != null && u.arriveAt != null && !reducedMotion()) {
       this.tracks.set(u.id, track(u.route, u.legStart, u.arriveAt));
     } else {

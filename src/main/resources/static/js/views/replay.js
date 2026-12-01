@@ -33,6 +33,11 @@ export async function mount(root) {
 
 export function shown() { R.map.invalidate(); }
 
+function unitType(id) {
+  return id.startsWith('AMB') ? 'AMBULANCE' : id.startsWith('FIRE') ? 'FIRE_ENGINE' : id.startsWith('BIKE') ? 'BIKE_AMBULANCE'
+    : id.startsWith('RESC') ? 'RESCUE_TEAM' : 'POLICE';
+}
+
 async function load() {
   const range = await api('/api/replay/range');
   if (range.from == null) {
@@ -94,8 +99,8 @@ function draw() {
     const a = snaps[Math.max(0, k - 1)], b = snaps[Math.min(snaps.length - 1, k)];
     const f = b.at === a.at ? 0 : Math.max(0, Math.min(1, (t - a.at) / (b.at - a.at)));
     const lat = a.lat + (b.lat - a.lat) * f, lon = a.lon + (b.lon - a.lon) * f;
-    if (!map.units.has(id)) map.setUnit({ id, type: id.startsWith('AMB') ? 'AMBULANCE' : id.startsWith('FIRE') ? 'FIRE_ENGINE' : 'POLICE', status: a.status, lat, lon, mutualAid: id.startsWith('MA') });
-    else { map.setUnit({ id, type: id.startsWith('AMB') ? 'AMBULANCE' : id.startsWith('FIRE') ? 'FIRE_ENGINE' : 'POLICE', status: a.status, lat: map.units.get(id).getLatLng().lat, lon: map.units.get(id).getLatLng().lng }); map.moveUnit(id, lat, lon, 1); }
+    if (!map.units.has(id)) map.setUnit({ id, type: unitType(id), status: a.status, lat, lon, mutualAid: id.startsWith('MA') });
+    else { map.setUnit({ id, type: unitType(id), status: a.status, lat: map.units.get(id).getLatLng().lat, lon: map.units.get(id).getLatLng().lng }); map.moveUnit(id, lat, lon, 1); }
   }
   // event log: the most recent 40 events up to t
   const past = d.events.filter(e => e.at <= t).slice(-40).reverse();

@@ -6,7 +6,8 @@ export const PRIO = {
   LOW: { icon: '■', label: 'LOW' },
 };
 export const TYPE_ICON = { FIRE: '', MEDICAL: '', ACCIDENT: '', CRIME: '', RESCUE: '', OTHER: '' };
-export const UNIT_GLYPH = { AMBULANCE: '✚', FIRE_ENGINE: 'F', POLICE: 'P' };
+export const UNIT_GLYPH = { AMBULANCE: '✚', FIRE_ENGINE: 'F', POLICE: 'P', BIKE_AMBULANCE: 'B', RESCUE_TEAM: 'R' };
+export const UNIT_NAME = { AMBULANCE: 'Ambulance', FIRE_ENGINE: 'Fire engine', POLICE: 'Police', BIKE_AMBULANCE: 'Bike ambulance', RESCUE_TEAM: 'SDRF rescue team' };
 
 export function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);

@@ -31,7 +31,7 @@ public record SystemConfig(
         return new SystemConfig(db, "hungarian-batch", "auto", "https://router.project-osrm.org",
                 Duration.ofMillis(1500), "auto", System.getenv("ANTHROPIC_API_KEY"), "claude-opus-5-5",
                 "https://api.anthropic.com", Duration.ofSeconds(8), true, EngineConfig.defaults(), 20, 9, true, 1500,
-                true, "city");
+                true, "metro");
     }
 
     /** For tests: no network, no LLM, no ticker thread, rule-based extraction. */

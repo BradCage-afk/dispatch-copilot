@@ -23,7 +23,7 @@ public final class PriorityGreedyStrategy implements AssignmentStrategy {
             double bestT = Double.MAX_VALUE;
             for (Unit u : free) {
                 if (u.type != n.type() || used.contains(u.id)) continue;
-                double t = eta.etaSeconds(u.position, n.point());
+                double t = eta.etaFor(u, n.point());
                 if (t < bestT) { bestT = t; best = u; }
             }
             if (best != null) {
