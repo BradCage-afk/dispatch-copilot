@@ -166,7 +166,7 @@ add(H2('Objectives of the Project'));
   'Detect surges of related calls (DBSCAN) and pre-position idle ambulances where demand is expected.',
   'Provide a usable live dashboard, including voice input that works in any browser.'].forEach(t => add(Num(t)));
 add(H2('Project Deliverables'));
-['A runnable Java 21 application (Maven project, `./start.sh`) with a live web dashboard on port 8085.',
+['A runnable Java 21 application (Maven project, `./start.sh`) with a live web dashboard on port 8085, also published at the permanent link https://dispatch-copilot.anshuman140307.workers.dev.',
   'Source code in a version-controlled Git repository with 132 Java classes.',
   'An automated test suite of 355 JUnit tests and a 46-check end-to-end browser audit.',
   'A reproducible benchmark harness, a load-test tool and an EXPLAIN-plan analysis tool.',
@@ -407,6 +407,7 @@ add(table('OOP concepts and where they are used', ['Concept', 'Where it is used'
 ], [2.0, 4.6]));
 add(H2('Conclusion'));
 add(P('The implementation consists of 132 Java classes organised in nine packages and about 2,800 lines of front-end JavaScript. Core logic is independent of the web framework, which allowed it to be tested and benchmarked in isolation.'));
+add(P('**Deployment.** The server runs on a Linux machine and is published over HTTPS through a Cloudflare tunnel. A small Cloudflare Worker gives it a permanent address, **https://dispatch-copilot.anshuman140307.workers.dev**, and forwards each request to the current tunnel. Where a network buffers the live event stream, the dashboard detects this within six seconds and polls `/api/events` once a second instead. A Dockerfile and a Fly.io configuration are also provided for hosting the application as a container.'));
 
 // ---------------- Chapter 8
 add(chapter('Testing'));
