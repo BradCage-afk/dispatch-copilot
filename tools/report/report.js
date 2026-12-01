@@ -144,7 +144,7 @@ const centered = (text, size, o = {}) => new Paragraph({ alignment: AlignmentTyp
 
 // ------------------------------------------------------------------ content
 const TITLE = 'Dispatch Copilot: A Multilingual Emergency Dispatch Assistant with Optimal Unit Assignment';
-const STUDENTS = [['[Student Name 1]', '[USN 1]'], ['[Student Name 2]', '[USN 2]'], ['[Student Name 3]', '[USN 3]'], ['[Student Name 4]', '[USN 4]']];
+const STUDENTS = [['Anshuman Vijayvargiya', '1MS25AI009'], ['Lava Hegde', '1MS25AI034'], ['Khushi KP', '1MS25AI031'], ['Aarnav Vohra', '1MS25AI001']];
 
 const body = [];
 const add = (...xs) => xs.flat().forEach(x => body.push(x));

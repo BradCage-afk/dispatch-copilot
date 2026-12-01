@@ -8,3 +8,5 @@ ml/__pycache__/
 *.log
 ml/data/
 server.pid
+tunnel.pid
+tunnel.url

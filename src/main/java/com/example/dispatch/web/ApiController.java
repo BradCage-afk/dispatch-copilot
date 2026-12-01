@@ -302,6 +302,15 @@ public class ApiController {
         return m;
     }
 
+    /** Polling alternative to /stream for networks that buffer event streams (e.g. Cloudflare quick tunnels). */
+    @GetMapping("/events")
+    public Map<String, Object> events(@RequestParam(defaultValue = "-1") long since) { return sse.since(since); }
+
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter stream() { return sse.subscribe(); }
+    public SseEmitter stream(jakarta.servlet.http.HttpServletResponse res) {
+        // Proxies and tunnels (Cloudflare, nginx) buffer responses unless told this one is a live stream.
+        res.setHeader("Cache-Control", "no-cache, no-transform");
+        res.setHeader("X-Accel-Buffering", "no");
+        return sse.subscribe();
+    }
 }

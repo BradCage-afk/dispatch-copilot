@@ -26,17 +26,15 @@ Voice input needs HTTPS, or `localhost`. Browsers block the microphone on plain 
 On the machine where `./start.sh` already runs:
 
 ```sh
-# one-time: download cloudflared (a single binary)
-curl -fsSL -o ~/.local/bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
-chmod +x ~/.local/bin/cloudflared
-
-# share it: prints an https://<random>.trycloudflare.com link
-cloudflared tunnel --url http://localhost:8085
+./tunnel.sh         # prints https://<random>.trycloudflare.com and keeps running after you log out
+./tunnel.sh stop    # close it
 ```
 
-- The link works until you press Ctrl+C. You get a new link each time.
+- `cloudflared` is downloaded once to `~/.local/bin/cloudflared` from https://github.com/cloudflare/cloudflared/releases.
+- You get a new link each time the tunnel starts, and the link dies when you stop it. Run `cat tunnel.url` to see the current one.
 - The app keeps listening on localhost only. The tunnel is the only way in.
-- Anyone with the link can use the dashboard, including Reset. Share it only with the evaluators, or set a password first (see below).
+- Anyone with the link can use the dashboard, including Reset. Share it only with the evaluators, or start the app with `DISPATCH_PASSWORD=... ./start.sh`.
+- Quick tunnels hold back Server-Sent Events. The dashboard notices within 6 seconds and polls `/api/events` every second instead, so everything still updates live. A buffering college proxy is handled the same way.
 
 ## 2. Always on: Fly.io
 

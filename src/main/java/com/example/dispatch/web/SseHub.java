@@ -13,7 +13,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -34,6 +37,11 @@ public class SseHub implements EngineListener {
         return t;
     });
 
+    /** Recent events for clients that cannot hold a stream open (a proxy or tunnel that buffers it): they poll. */
+    private static final int BUFFER = 4000;
+    private final ArrayDeque<Object[]> recent = new ArrayDeque<>();   // {Long seq, String name, Object data}
+    private long seq = 0;
+
     public SseHub(DispatchSystem sys) { this.sys = sys; }
 
     @PostConstruct
@@ -49,14 +57,42 @@ public class SseHub implements EngineListener {
         e.onTimeout(() -> clients.remove(e));
         e.onError(t -> clients.remove(e));
         Map<String, Object> hello = Dtos.state(sys.engine.state());
-        sender.submit(() -> send(e, "sim.state", hello));
+        sender.submit(() -> {
+            // A 2 KB comment first: tunnels and proxies (Cloudflare) hold small chunks until a buffer fills.
+            try { e.send(SseEmitter.event().comment(" ".repeat(2048))); } catch (IOException | IllegalStateException ex) { clients.remove(e); return; }
+            send(e, "sim.state", hello);
+        });
         return e;
     }
 
     public int clients() { return clients.size(); }
 
     public void publish(String event, Object data) {
+        synchronized (recent) {
+            recent.addLast(new Object[] {++seq, event, data});
+            if (recent.size() > BUFFER) recent.removeFirst();
+        }
         sender.submit(() -> { for (SseEmitter e : clients) send(e, event, data); });
+    }
+
+    /**
+     * Events after {@code since}, for polling clients. {@code reset} is true when the client is new (since &lt; 0) or
+     * fell behind the buffer: it must reload its state, then continue from {@code seq}.
+     */
+    public Map<String, Object> since(long since) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        List<Map<String, Object>> events = new ArrayList<>();
+        synchronized (recent) {
+            long oldest = recent.isEmpty() ? seq + 1 : (long) recent.peekFirst()[0];
+            boolean reset = since < 0 || since > seq || since < oldest - 1;
+            if (!reset) {
+                for (Object[] e : recent) if ((long) e[0] > since) events.add(Map.of("name", e[1], "data", e[2]));
+            }
+            out.put("seq", seq);
+            out.put("reset", reset);
+        }
+        out.put("events", events);
+        return out;
     }
 
     private void send(SseEmitter e, String event, Object data) {

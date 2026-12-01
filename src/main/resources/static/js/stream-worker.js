@@ -3,10 +3,11 @@
 let es = null;
 const ports = new Set();
 const names = new Set();
+let heard = false;              // an event has arrived: the stream really flows on this network
 
 function broadcast(msg) { for (const p of ports) { try { p.postMessage(msg); } catch { ports.delete(p); } } }
 
-function attach(name) { es.addEventListener(name, (ev) => broadcast({ type: 'event', name, data: ev.data })); }
+function attach(name) { es.addEventListener(name, (ev) => { heard = true; broadcast({ type: 'event', name, data: ev.data }); }); }
 
 function ensure() {
   if (es) return;
@@ -29,5 +30,6 @@ onconnect = (e) => {
   };
   port.start();
   ensure();
+  if (heard) port.postMessage({ type: 'alive' });
   if (es.readyState === 1) port.postMessage({ type: 'open' });   // already connected: tell the new tab to sync
 };
