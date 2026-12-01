@@ -245,24 +245,31 @@ const stat = (s, x, y, w, big, label, color = TEXT, size = 36) => {
   });
 }
 
-// ============================================================ 10 conclusion
+// ============================================================ 10 team
 {
   const s = pres.addSlide({ masterName: 'TITLE' });
   s.addShape(pres.shapes.OVAL, { x: 9.2, y: -1.6, w: 6.0, h: 6.0, fill: { color: ACCENT, transparency: 88 }, line: { color: ACCENT, transparency: 100 }, objectName: 'Glow' });
   s.addShape(pres.shapes.OVAL, { x: 10.6, y: 0.0, w: 3.2, h: 3.2, fill: { color: ACCENT, transparency: 80 }, line: { color: ACCENT, transparency: 100 }, objectName: 'Glow small' });
-  T(s, 'CONCLUSION', { x: M + 0.2, y: 0.8, w: 8, h: 0.35, fontSize: 14, bold: true, color: ACCENT, charSpacing: 3, objectName: 'Kicker' });
-  T(s, 'Thank you. Questions?', { x: M + 0.2, y: 1.2, w: 11, h: 1.0, fontSize: 54, bold: true, color: TEXT, objectName: 'Title' });
-  const pts = [['What we learned', 'Interfaces made it possible to swap and fairly compare algorithms; explicit JDBC transactions and row locks kept data correct.'],
-    ['Next steps', 'Real anonymised call data, a GPU-trained Indian-language model, live traffic and hospital beds.']];
-  pts.forEach(([h, p], i) => {
-    const x = M + 0.2 + i * 6.0;
-    T(s, h, { x, y: 2.75, w: 5.6, h: 0.4, fontSize: 18, bold: true, color: TEXT });
-    T(s, p, { x, y: 3.2, w: 5.5, h: 1.1, fontSize: 15, color: MUTED });
+  T(s, 'TEAM', { x: M + 0.2, y: 0.7, w: 8, h: 0.35, fontSize: 14, bold: true, color: ACCENT, charSpacing: 3, objectName: 'Kicker' });
+  T(s, 'Members and contributions', { x: M + 0.2, y: 1.1, w: 11, h: 0.8, fontSize: 40, bold: true, color: TEXT, objectName: 'Title' });
+  const team = [
+    ['Anshuman Vijayvargiya', '1MS25AI009', 'Team lead, core engine', 'Architecture, simulation engine, Hungarian assignment, benchmark harness'],
+    ['Lava Hegde', '1MS25AI034', 'Data and persistence', 'Database schema, JDBC DAOs, transactions and row locks, EXPLAIN tuning'],
+    ['Khushi KP', '1MS25AI031', 'Language and ML', 'Multilingual extraction, ML model and ONNX export, geocoder'],
+    ['Aarnav Vohra', '1MS25AI001', 'Interface and testing', 'Dashboard UI, live updates, voice input, browser tests, docs'],
+  ];
+  const cw = (W - 0.4 - 0.3) / 2, ch = 1.6;
+  team.forEach(([n, u, role, what], i) => {
+    const x = M + 0.2 + (i % 2) * (cw + 0.3), y = 2.25 + Math.floor(i / 2) * (ch + 0.25);
+    card(s, x, y, cw, ch, { name: 'Member card ' + (i + 1) });
+    T(s, [{ text: n, options: { bold: true, color: TEXT } }, { text: '   ' + u, options: { color: MUTED, fontSize: 13 } }], { x: x + 0.3, y: y + 0.22, w: cw - 0.6, h: 0.4, fontSize: 18 });
+    T(s, role, { x: x + 0.3, y: y + 0.65, w: cw - 0.6, h: 0.3, fontSize: 13, bold: true, color: ACCENT });
+    T(s, what, { x: x + 0.3, y: y + 0.98, w: cw - 0.6, h: 0.5, fontSize: 13, color: MUTED });
   });
-  T(s, 'Try it live: type a report in any language, or run “Monsoon flooding in Bellandur”.', { x: M + 0.2, y: 4.85, w: 11, h: 0.4, fontSize: 16, color: TEXT });
-  T(s, [{ text: LINK, options: { hyperlink: { url: 'https://' + LINK } } }], { x: M + 0.2, y: 5.35, w: 9, h: 0.45, fontSize: 20, bold: true, color: ACCENT, objectName: 'Link' });
-  T(s, 'Anshuman Vijayvargiya  ·  Lava Hegde  ·  Khushi KP  ·  Aarnav Vohra  ·  Guide: Shweta M', { x: M + 0.2, y: 6.45, w: 11, h: 0.3, fontSize: 13, color: MUTED });
-  s.addNotes('To conclude: interfaces let us swap and fairly compare algorithms, and explicit JDBC transactions and row locks kept the data correct under load. Next we would like real anonymised call data, a stronger Indian-language model and live traffic. Thank you; we will now show the live demo at the link on screen, and take questions.');
+  T(s, [{ text: 'Live: ', options: { color: MUTED } }, { text: LINK, options: { hyperlink: { url: 'https://' + LINK }, color: ACCENT } }],
+    { x: M + 0.2, y: 6.15, w: 9, h: 0.45, fontSize: 20, bold: true, objectName: 'Link' });
+  T(s, 'Guide: Shweta M  ·  Dept. of AIML, MSRIT', { x: M + 0.2, y: 6.65, w: 9, h: 0.3, fontSize: 13, color: MUTED });
+  s.addNotes('Our team: Anshuman led the project and built the core engine and the Hungarian assignment; Lava built the database layer with JDBC, transactions and row locks; Khushi built the multilingual extraction, the ML model and the geocoder; Aarnav built the dashboard, live updates, voice input and the browser tests. The system is live at the link on screen; we will now show a demo.');
 }
 
 pres.writeFile({ fileName: OUT }).then(async (f) => { await applyTheme(OUT, THEME); console.log('wrote', f); });

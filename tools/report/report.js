@@ -407,7 +407,7 @@ add(table('OOP concepts and where they are used', ['Concept', 'Where it is used'
 ], [2.0, 4.6]));
 add(H2('Conclusion'));
 add(P('The implementation consists of 132 Java classes organised in nine packages and about 2,800 lines of front-end JavaScript. Core logic is independent of the web framework, which allowed it to be tested and benchmarked in isolation.'));
-add(P('**Deployment.** The server runs on a Linux machine and is published over HTTPS through a Cloudflare tunnel. A small Cloudflare Worker gives it a permanent address, **https://dispatch-copilot.anshuman140307.workers.dev**, and forwards each request to the current tunnel. Where a network buffers the live event stream, the dashboard detects this within six seconds and polls `/api/events` once a second instead. A Dockerfile and a Fly.io configuration are also provided for hosting the application as a container.'));
+add(P('**Deployment.** The server runs on a Linux machine and is published over HTTPS through a Cloudflare tunnel. A small Cloudflare Worker gives it a permanent address, **https://dispatch-copilot.anshuman140307.workers.dev**, and forwards each request to the current tunnel. Where a network buffers the live event stream, the dashboard detects this within six seconds and polls `/api/events` once a second instead. Setting the `DISPATCH_PASSWORD` environment variable protects every page and API call with a shared password (HTTP Basic authentication), while `/api/health` stays open for monitoring. A Dockerfile and a Fly.io configuration are also provided for hosting the application as a container.'));
 
 // ---------------- Chapter 8
 add(chapter('Testing'));
@@ -442,6 +442,8 @@ add(table('Selected test cases', ['ID', 'Input / action', 'Expected result', 'St
   ['TC10', 'Reset after the monsoon scenario', 'All units back at stations; queue empty', 'Pass'],
   ['TC11', 'Hard refresh with 8 tabs open', 'Units and queue reload; one live connection', 'Pass'],
   ['TC12', 'Voice input in a browser without a speech service', 'Falls back to built-in Whisper and creates the incident', 'Pass'],
+  ['TC13', 'Dashboard opened through the public link (network buffers the live stream)', 'Switches to polling within 6 s; clock, reports and Reset all update', 'Pass'],
+  ['TC14', 'DISPATCH_PASSWORD set; request with no or wrong password', 'HTTP 401; correct password gives 200; /api/health stays open', 'Pass'],
 ], [0.6, 2.4, 2.8, 0.8]));
 
 // ---------------- Chapter 9
