@@ -50,5 +50,6 @@ export function showGuide() {
 }
 
 export function maybeShowGuideOnStart() {
-  if (!prefs.get('onboardingSeen')) showGuide();
+  // ?embed (the dashboard shown inside the presentation) skips the first-visit guide
+  if (!prefs.get('onboardingSeen') && !new URLSearchParams(location.search).has('embed')) showGuide();
 }
