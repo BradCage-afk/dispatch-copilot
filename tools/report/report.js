@@ -84,6 +84,15 @@ function figure(file, caption, maxW = MAX_W_PX, maxH = MAX_H_PX) {
       children: [new Bookmark({ id, children: [new TextRun({ text: `${label}  `, bold: true, size: 22 }), new TextRun({ text: caption, size: 22 })] })] }),
   ];
 }
+// two figures side by side in a borderless table (each keeps its own number and caption)
+function figurePair(a, b, maxH) {
+  const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+  const nb = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
+  const half = Math.floor(CONTENT_W / 2);
+  const mk = ([file, cap]) => new TableCell({ borders: nb, width: { size: half, type: WidthType.DXA }, verticalAlign: VerticalAlign.BOTTOM, children: figure(file, cap, 280, maxH) });
+  return [new Table({ width: { size: half * 2, type: WidthType.DXA }, columnWidths: [half, half], borders: nb, rows: [new TableRow({ cantSplit: true, children: [mk(a), mk(b)] })] }),
+    new Paragraph({ spacing: { after: 120 }, children: [] })];
+}
 const border = { style: BorderStyle.SINGLE, size: 4, color: '808080' };
 const borders = { top: border, bottom: border, left: border, right: border };
 function cell(text, w, head = false, align = AlignmentType.LEFT) {
@@ -130,14 +139,11 @@ function code(lines) {
     children: [new TextRun({ text: l || ' ', font: 'Consolas', size: 18 })],
   })).concat([new Paragraph({ spacing: { after: 120 }, children: [] })]);
 }
-function leaderLine(left, id, indent = 0, bold = false) {
+function leaderLine(left, id, indent = 0, bold = false, firstTab = 1300) {
   return new Paragraph({
-    indent: { left: indent }, spacing: { after: 40, line: 300 },
-    children: [
-      new TextRun({ text: left, bold }),
-      new TextRun({ children: [new PositionalTab({ alignment: PositionalTabAlignment.RIGHT, relativeTo: PositionalTabRelativeTo.MARGIN, leader: PositionalTabLeader.DOT })] }),
-      id ? new PageReference(id) : new TextRun(''),
-    ],
+    indent: { left: indent, hanging: indent ? 0 : 0 }, spacing: { after: 40, line: 300 },
+    tabStops: [...(left.includes('\t') ? [{ type: TabStopType.LEFT, position: indent + firstTab }] : []), { type: TabStopType.RIGHT, position: CONTENT_W, leader: 'dot' }],
+    children: [new TextRun({ text: left + '\t', bold }), id ? new PageReference(id) : new TextRun('')],
   });
 }
 const centered = (text, size, o = {}) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 80 }, children: [new TextRun({ text, size, ...o })] });
@@ -318,12 +324,11 @@ add(figure('s_live.png', 'Live dashboard during the city-wide demo scenario'));
 add(H2('Low Level Design'));
 add(P('Fig. 6.5 traces one report through the system. The controller hands the text to the pipeline, which extracts and geocodes it; the engine scores it, stores it, chooses units and claims them in one transaction; the SSE hub then pushes the changes to every open dashboard.'));
 add(figure('sequence.png', 'Sequence diagram: processing one report'));
-add(figure('activity.png', 'Activity diagram: from call to dispatch', 575, 760));
+add(figure('activity.png', 'Activity diagram: from call to dispatch', 575, 600));
 add(P('Units and incidents are state machines (Fig. 6.7 and Fig. 6.8). All transitions happen inside the engine under one lock, and each is persisted with an event, so the database always reflects a valid state.'));
 add(figure('state_unit.png', 'State diagram of a unit'));
 add(figure('state_incident.png', 'State diagram of an incident'));
-add(figure('flow_pipeline.png', 'Flowchart of the message pipeline', 400, 760));
-add(figure('flow_tick.png', 'Flowchart of one simulation tick', 330, 760));
+add(figurePair(['flow_pipeline.png', 'Flowchart of the message pipeline'], ['flow_tick.png', 'Flowchart of one simulation tick'], 620));
 add(H2('Conclusion'));
 add(P('The design keeps decisions, storage and presentation independent. Interfaces at each boundary allow alternative implementations to be compared fairly, and the event table makes every decision traceable after the fact.'));
 
@@ -452,9 +457,9 @@ add(H2('Result Snapshots'));
 add(P('**Live preview while typing.** As the dispatcher types a code-mixed report, the extracted fields appear below the input with the words that support them, before anything is submitted (Fig. 9.1).'));
 add(figure('s_preview.png', 'Live extraction preview for a Hinglish report'));
 add(P('**Incident details.** Selecting an incident shows the original message with evidence highlighted, every extracted field with its confidence, the priority breakdown and the assigned units with their ETAs (Fig. 9.2).'));
-add(figure('s_detail.png', 'Incident details with evidence and priority breakdown', 300, 560));
+add(figure('s_detail.png', 'Incident details with evidence and priority breakdown', 300, 470));
 add(P('**Quick report.** The form lets a dispatcher lodge a report with three clicks: choose a type, search a place and tick the flags (Fig. 9.3).'));
-add(figure('s_quick.png', 'Quick-report form'));
+add(figure('s_quick.png', 'Quick-report form', 420, 430));
 add(P('**Surge detection.** In the monsoon scenario, flood and rescue calls cluster around Bellandur. The system draws the surge area, raises the priorities and requests mutual aid; the banner at the top announces it (Fig. 9.4).'));
 add(figure('s_surge.png', 'Surge detected around Bellandur in the monsoon scenario'));
 add(P('**Coverage heat map.** The heat map shows expected demand for the current hour and the standby posts chosen for idle ambulances (Fig. 9.5).'));
@@ -462,7 +467,7 @@ add(figure('s_heat.png', 'Demand heat map and pre-positioned units'));
 add(P('**Replay.** Every unit position and event is recorded, so any past period can be replayed with the event log alongside (Fig. 9.6).'));
 add(figure('s_replay.png', 'Replay view with the event log'));
 add(P('**Mobile layout.** The dashboard adapts to a phone screen (Fig. 9.7).'));
-add(figure('s_mobile.png', 'Dashboard on a mobile screen', 260, 560));
+add(figure('s_mobile.png', 'Dashboard on a mobile screen', 220, 440));
 add(H2('Comparison Results'));
 add(P('The benchmark generates 500 incidents over 120 simulated hours, including a surge of 30 related calls, and runs every strategy on exactly the same calls. This is repeated with five random seeds (2,500 incidents per strategy).'));
 add(table('Strategy comparison, metro fleet (39 units)', ['Metric', 'Nearest free', 'Priority greedy', 'Hungarian', 'Hungarian + pre-positioning'], [
@@ -566,28 +571,29 @@ const front = [];
 // Cover
 front.push(
   new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { after: 600 }, children: [new TextRun({ text: 'Department of Artificial Intelligence and Machine Learning', bold: true, size: 24 })] }),
-  centered('A Project Report on', 28, { italics: true }),
+  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 900, after: 80 }, children: [new TextRun({ text: 'A Project Report on', size: 28, italics: true })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 360 }, children: [new TextRun({ text: TITLE, bold: true, size: 36, color: '1F3864' })] }),
   centered('Submitted in partial fulfillment of the requirements for the award of the degree of', 24),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 200, after: 360 }, children: [new TextRun({ text: 'Bachelor of Engineering in Artificial Intelligence and Machine Learning', bold: true, size: 26 })] }),
-  centered('By', 24, { italics: true }),
+  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 700, after: 80 }, children: [new TextRun({ text: 'By', size: 24, italics: true })] }),
   ...STUDENTS.map(([n, u]) => new Paragraph({ tabStops: [{ type: TabStopType.LEFT, position: 2200 }, { type: TabStopType.RIGHT, position: 6600 }], spacing: { after: 60 },
     children: [new TextRun({ text: `\t${n}\t${u}`, bold: true, size: 24 })] })),
-  new Paragraph({ spacing: { before: 400 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'As part of the Course', size: 24 })] }),
+  new Paragraph({ spacing: { before: 1100 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'As part of the Course', size: 24 })] }),
   centered('Object Oriented Programming with Java – 25AIAEC37', 26, { bold: true }),
   new Paragraph({ spacing: { before: 240 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Supervised By', size: 24, italics: true })] }),
   centered('Shweta M', 26, { bold: true }),
   centered('Aug 2026 – Dec 2026', 24),
-  new Paragraph({ spacing: { before: 700 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'M S RAMAIAH INSTITUTE OF TECHNOLOGY', bold: true, size: 30, color: '1F3864' })] }),
+  new Paragraph({ spacing: { before: 1900 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'M S RAMAIAH INSTITUTE OF TECHNOLOGY', bold: true, size: 30, color: '1F3864' })] }),
   centered('(Autonomous Institute, Affiliated to VTU)', 22),
   centered('BANGALORE-560054', 22, { bold: true }),
   new Paragraph({ alignment: AlignmentType.CENTER, children: [new ExternalHyperlink({ link: 'http://www.msrit.edu', children: [new TextRun({ text: 'www.msrit.edu', style: 'Hyperlink', size: 22 })] })] }),
   centered('2026', 24, { bold: true }),
 );
+const coverPart = front.splice(0);
 // Evaluation sheet
 const ew = [700, 1500, 2069, 1500, 1500, 1400];
 front.push(
-  new Paragraph({ pageBreakBefore: true, alignment: AlignmentType.RIGHT, spacing: { after: 480 }, children: [new TextRun({ text: 'Department of Artificial Intelligence and Machine Learning', bold: true, size: 24 })] }),
+  new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { after: 480 }, children: [new TextRun({ text: 'Department of Artificial Intelligence and Machine Learning', bold: true, size: 24 })] }),
   centered('Evaluation Sheet', 32, { bold: true }),
   blank(),
   new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: ew, rows: [
@@ -602,12 +608,13 @@ front.push(
 // Abstract (≤100 words, centred on the page)
 const ABSTRACT = 'Dispatch Copilot is a Java 21 decision-support system for emergency dispatch in Bengaluru. It converts free-text or spoken reports in English, Hindi, Kannada and code-mixed language into structured incidents with evidence, geocodes landmark descriptions, ranks incidents with an explainable priority score, and assigns ambulances, fire engines, police, bike ambulances and rescue teams using the Hungarian algorithm with demand-driven pre-positioning. Data is stored through plain JDBC with row-level locking. On 2,500 simulated incidents, the method cut mean response time by 9.5% and critical 95th-percentile response by 34% compared with nearest-unit dispatch, while processing 3,000 messages per minute.';
 if (ABSTRACT.split(/\s+/).length > 100) throw new Error('abstract over 100 words: ' + ABSTRACT.split(/\s+/).length);
-front.push(
-  new Paragraph({ pageBreakBefore: true, spacing: { before: 3600 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Abstract', bold: true, size: 32 })] }),
-  new Paragraph({ alignment: AlignmentType.JUSTIFIED, indent: { left: 360, right: 360 }, spacing: { before: 360, line: LINE }, children: [new TextRun({ text: ABSTRACT })] }),
-);
+const evalPart = front.splice(0);
+const abstractPart = [
+  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 4600 }, children: [new TextRun({ text: 'Abstract', bold: true, size: 32 })] }),
+  new Paragraph({ alignment: AlignmentType.JUSTIFIED, indent: { left: 360, right: 360 }, spacing: { before: 360, line: LINE }, children: [new TextRun({ text: ABSTRACT, size: 26 })] }),
+];
 // Lists and TOC
-front.push(new Paragraph({ pageBreakBefore: true, alignment: AlignmentType.CENTER, spacing: { after: 360 }, children: [new TextRun({ text: 'List of Figures', bold: true, size: 32 })] }));
+front.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 360 }, children: [new TextRun({ text: 'List of Figures', bold: true, size: 32 })] }));
 figs.forEach(f => front.push(leaderLine(`${f.label}\t${f.caption}`, f.id)));
 front.push(new Paragraph({ pageBreakBefore: true, alignment: AlignmentType.CENTER, spacing: { after: 360 }, children: [new TextRun({ text: 'List of Tables', bold: true, size: 32 })] }));
 tabs.forEach(t => front.push(leaderLine(`${t.label}\t${t.caption}`, t.id)));
@@ -618,7 +625,8 @@ front.push(new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: CONTE
 front.push(new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: CONTENT_W }], children: [new TextRun({ text: 'List of Figures\tiv', bold: true })] }));
 front.push(new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: CONTENT_W }], spacing: { after: 160 }, children: [new TextRun({ text: 'List of Tables\tv', bold: true })] }));
 heads.filter(h => h.level < 2).forEach(h => front.push(h.level === 0
-  ? new Paragraph({ spacing: { before: 140, after: 40 }, children: [new TextRun({ text: `${h.label}\t${h.title}`, bold: true }), new TextRun({ children: [new PositionalTab({ alignment: PositionalTabAlignment.RIGHT, relativeTo: PositionalTabRelativeTo.MARGIN, leader: PositionalTabLeader.DOT })] }), new PageReference(h.id)], tabStops: [{ type: TabStopType.LEFT, position: 700 }] })
+  ? new Paragraph({ spacing: { before: 140, after: 40 }, children: [new TextRun({ text: `${h.label}\t${h.title}\t`, bold: true }), new PageReference(h.id)],
+      tabStops: [{ type: TabStopType.LEFT, position: 700 }, { type: TabStopType.RIGHT, position: CONTENT_W, leader: 'dot' }] })
   : leaderLine(`${h.label}  ${h.title}`, h.id, 700)));
 
 // ------------------------------------------------------------------ document
@@ -626,7 +634,7 @@ const footer = new Footer({ children: [new Paragraph({ alignment: AlignmentType.
 const page = { size: { width: 11906, height: 16838 }, margin: { top: 1080, bottom: 1080, left: 1800, right: 1440, footer: 500 } };
 const doc = new Document({
   creator: 'Dispatch Copilot team', title: TITLE, description: 'Project report, OOP with Java (25AIAEC37)',
-  features: { updateFields: true },
+  
   styles: {
     default: { document: { run: { font: FONT, size: BODY } } },
     paragraphStyles: [
@@ -644,10 +652,14 @@ const doc = new Document({
     { reference: 'num', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] },
   ] },
   sections: [
-    { properties: { page: { ...page, pageNumbers: { start: 1, formatType: NumberFormat.LOWER_ROMAN } }, titlePage: true },
-      footers: { default: footer, first: new Footer({ children: [] }) }, children: front.filter(Boolean) },
+    { properties: { page: { ...page, pageNumbers: { start: 1, formatType: NumberFormat.LOWER_ROMAN } }, },
+      footers: { default: new Footer({ children: [] }) }, children: coverPart },
+    { properties: { page: { ...page, pageNumbers: { formatType: NumberFormat.LOWER_ROMAN } } }, footers: { default: footer }, children: evalPart },
+    { properties: { page: { ...page, pageNumbers: { formatType: NumberFormat.LOWER_ROMAN } } }, footers: { default: footer }, children: abstractPart },
+    { properties: { page: { ...page, pageNumbers: { formatType: NumberFormat.LOWER_ROMAN } } }, footers: { default: footer }, children: front.filter(Boolean) },
     { properties: { page: { ...page, pageNumbers: { start: 1, formatType: NumberFormat.DECIMAL } } }, footers: { default: footer }, children: body },
   ],
 });
 const out = process.argv[2] || '/tmp/claude-1002/report/Dispatch_Copilot_Report.docx';
+fs.writeFileSync(out + '.marks.json', JSON.stringify({ figs, tabs, heads }));
 Packer.toBuffer(doc).then(b => { fs.writeFileSync(out, b); console.log('wrote', out, b.length, 'bytes;', figs.length, 'figures,', tabs.length, 'tables,', heads.length, 'headings'); });
