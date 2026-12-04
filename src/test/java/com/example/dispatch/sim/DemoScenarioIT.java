@@ -119,4 +119,38 @@ class DemoScenarioIT {
             assertTrue(sys.engine.openIncident(id).isEmpty(), "restored incident still completes");
         }
     }
+
+    @Test
+    void resetStaysFastWithMillionsOfOldSnapshots() {
+        try (DispatchSystem sys = boot()) {
+            long now = sys.engine.now();
+            var units = sys.engine.units();
+            var batch = new java.util.ArrayList<com.example.dispatch.persistence.Snapshot>();
+            for (int k = 0; k < 400_000; k++) {
+                var u = units.get(k % units.size());
+                batch.add(new com.example.dispatch.persistence.Snapshot(now - k * 1000L, u.id, 12.9, 77.6, "AVAILABLE"));
+                if (batch.size() == 20_000) { sys.daos.tx().run(c -> sys.daos.snapshots().insertBatch(c, batch)); batch.clear(); }
+            }
+            long t0 = System.nanoTime();
+            sys.reset();
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            assertTrue(ms < 5_000, "reset took " + ms + " ms with 400k snapshots");
+            assertEquals(0, sys.daos.tx().read(c -> sys.daos.snapshots().findBetween(c, 0, Long.MAX_VALUE)).size());
+        }
+    }
+
+    @Test
+    void pruningKeepsOnlyTheRetentionWindow() {
+        try (DispatchSystem sys = boot()) {
+            long now = sys.engine.now();
+            String unit = sys.engine.units().get(0).id;
+            var snaps = new java.util.ArrayList<com.example.dispatch.persistence.Snapshot>();
+            for (int h = 0; h < 48; h++) snaps.add(new com.example.dispatch.persistence.Snapshot(now - h * 3_600_000L, unit, 12.9, 77.6, "AVAILABLE"));
+            sys.daos.tx().run(c -> sys.daos.snapshots().insertBatch(c, snaps));
+            long removed = sys.pruneSnapshots();
+            var left = sys.daos.tx().read(c -> sys.daos.snapshots().findBetween(c, 0, Long.MAX_VALUE));
+            assertTrue(removed >= 23, "old snapshots removed: " + removed);
+            assertTrue(left.stream().allMatch(x -> x.at() >= now - DispatchSystem.SNAPSHOT_RETENTION_MS), "only the last 24 h are kept");
+        }
+    }
 }

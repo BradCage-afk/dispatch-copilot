@@ -25,6 +25,32 @@ public final class JdbcSnapshotDao implements SnapshotDao {
     }
 
     @Override
+    public int deleteOlderThan(Connection c, long cutoff, int batch) throws SQLException {
+        long minId;
+        try (PreparedStatement ps = c.prepareStatement("SELECT MIN(id) FROM unit_snapshots WHERE at < ?")) {
+            ps.setLong(1, cutoff);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return 0;
+                minId = rs.getLong(1);
+                if (rs.wasNull()) return 0;
+            }
+        }
+        // ids grow with time, so an id window bounds the batch on every database (no DELETE ... LIMIT needed)
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM unit_snapshots WHERE at < ? AND id < ?")) {
+            ps.setLong(1, cutoff);
+            ps.setLong(2, minId + batch);
+            return ps.executeUpdate();
+        }
+    }
+
+    @Override
+    public void truncate(Connection c) throws SQLException {
+        try (var st = c.createStatement()) {
+            st.execute("TRUNCATE TABLE unit_snapshots");
+        }
+    }
+
+    @Override
     public List<Snapshot> findBetween(Connection c, long from, long to) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(
                 "SELECT at, unit_id, lat, lon, status FROM unit_snapshots WHERE at >= ? AND at <= ? ORDER BY at, unit_id")) {

@@ -184,8 +184,41 @@ public final class DispatchSystem implements AutoCloseable {
         });
     }
 
+    /** Replay reaches back at most 12 simulated hours; older unit snapshots are pruned so the table stays small. */
+    public static final long SNAPSHOT_RETENTION_MS = 24 * 3_600_000L;
+    private static final int PRUNE_BATCH = 20_000;
+    private ScheduledExecutorService housekeeper;
+
+    /**
+     * Deletes unit snapshots older than the retention window, in short transactions of at most PRUNE_BATCH rows,
+     * outside the engine lock: the simulation keeps running while a large backlog is cleared. Returns rows removed.
+     */
+    public long pruneSnapshots() {
+        long cutoff = engine.now() - SNAPSHOT_RETENTION_MS, total = 0;
+        int n;
+        do {
+            n = daos.tx().inTransaction(c -> daos.snapshots().deleteOlderThan(c, cutoff, PRUNE_BATCH));
+            total += n;
+        } while (n > 0);
+        return total;
+    }
+
     public synchronized void startTicker() {
         if (ticker != null) return;
+        if (housekeeper == null) {
+            housekeeper = Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "housekeeping");
+                t.setDaemon(true);
+                return t;
+            });
+            housekeeper.scheduleWithFixedDelay(() -> {
+                try {
+                    pruneSnapshots();
+                } catch (RuntimeException e) {
+                    System.err.println("snapshot pruning failed: " + e);
+                }
+            }, 5, 60, TimeUnit.SECONDS);
+        }
         ticker = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "sim-ticker");
             t.setDaemon(true);
@@ -222,9 +255,11 @@ public final class DispatchSystem implements AutoCloseable {
         // Hold the engine lock for the whole reset: no tick, report or scenario step can write to the database
         // between the deletes (a snapshot inserted mid-reset used to break the units foreign key).
         synchronized (engine) {
+            // TRUNCATE empties the snapshot table in one step. A row-by-row DELETE once ran for hours on millions of
+            // rows while holding the engine lock, which froze every request (units vanished from the dashboard).
+            daos.tx().run(c -> daos.snapshots().truncate(c));
             daos.tx().run(c -> {
                 try (var st = c.createStatement()) {
-                    st.executeUpdate("DELETE FROM unit_snapshots");
                     st.executeUpdate("UPDATE units SET incident_id = NULL");
                     st.executeUpdate("DELETE FROM assignments");
                     st.executeUpdate("DELETE FROM incident_events");
@@ -250,6 +285,7 @@ public final class DispatchSystem implements AutoCloseable {
     @Override
     public void close() {
         stopTicker();
+        synchronized (this) { if (housekeeper != null) { housekeeper.shutdownNow(); housekeeper = null; } }
         try { store.saveClock(engine.now()); } catch (RuntimeException ignored) { }
         db.close();
     }
